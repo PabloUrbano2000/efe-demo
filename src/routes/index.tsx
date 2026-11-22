@@ -1,0 +1,373 @@
+import {
+	createFileRoute,
+	stripSearchParams,
+	useRouterState,
+} from "@tanstack/react-router";
+import { Search, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { z } from "zod";
+import { CrearRegistro } from "#/components/ticketera/CrearRegistro";
+import { Encabezado } from "#/components/ticketera/Encabezado";
+import { FilaTicket } from "#/components/ticketera/FilaTicket";
+import { GestionarFrente } from "#/components/ticketera/GestionarFrente";
+import { PuntoEstado } from "#/components/ticketera/PuntoEstado";
+import { ESTADOS, type Estado, ETIQUETA_ESTADO } from "#/lib/tickets";
+import { cn } from "#/lib/utils";
+import {
+	buscarTickets,
+	type Filtros,
+	filtrosSchema,
+	obtenerTicket,
+} from "#/server/tickets";
+
+const POR_PAGINA = 40;
+const porDefecto: Filtros = {
+	q: "",
+	estado: "todos",
+	area: "todas",
+	n: POR_PAGINA,
+};
+
+// Además de los filtros, la URL dice qué frente se está gestionando:
+// ?sol=31773-ab12c&frente=BI abre el panel de esa área.
+const busquedaSchema = filtrosSchema.extend({
+	sol: z.string().optional().catch(undefined),
+	frente: z.string().optional().catch(undefined),
+});
+
+export const Route = createFileRoute("/")({
+	validateSearch: busquedaSchema,
+	search: { middlewares: [stripSearchParams(porDefecto)] },
+	// Cambiar de área dentro del panel no vuelve a pedir datos.
+	loaderDeps: ({ search: { frente: _frente, ...deps } }) => deps,
+	loader: async ({ deps: { sol, ...filtros } }) => {
+		const [resultado, gestion] = await Promise.all([
+			buscarTickets({ data: filtros }),
+			sol ? obtenerTicket({ data: { id: sol } }) : null,
+		]);
+		return { ...resultado, gestion };
+	},
+	component: Ticketera,
+});
+
+const numero = new Intl.NumberFormat("es-PE");
+
+function Ticketera() {
+	const filtros = Route.useSearch();
+	const resultado = Route.useLoaderData();
+	const navigate = Route.useNavigate();
+	const cargando = useRouterState({ select: (s) => s.status === "pending" });
+
+	const actualizar = (cambios: Partial<Filtros>) =>
+		navigate({
+			search: (prev) => ({ ...prev, n: POR_PAGINA, ...cambios }),
+			replace: true,
+			resetScroll: false,
+		});
+
+	const hayFiltros =
+		filtros.q !== "" || filtros.estado !== "todos" || filtros.area !== "todas";
+
+	return (
+		<div className="min-h-dvh">
+			<header className="bg-efe-marino text-white">
+				<div className="mx-auto max-w-6xl px-4 pt-5 pb-7 sm:px-6 lg:pt-7 lg:pb-10">
+					<Encabezado
+						accion={
+							<CrearRegistro
+								onVer={(codigo) => actualizar({ ...porDefecto, q: codigo })}
+							/>
+						}
+					/>
+					<Buscador valor={filtros.q} onBuscar={(q) => actualizar({ q })} />
+				</div>
+			</header>
+
+			<div className="sticky top-0 z-10 border-b border-efe-linea bg-efe-niebla/95 backdrop-blur">
+				<div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+					<FiltroEstado
+						actual={filtros.estado}
+						conteo={resultado.conteo}
+						onCambiar={(estado) => actualizar({ estado })}
+					/>
+					<FiltroArea
+						actual={filtros.area}
+						areas={resultado.areas}
+						onCambiar={(area) => actualizar({ area })}
+					/>
+				</div>
+			</div>
+
+			<main
+				id="contenido"
+				tabIndex={-1}
+				className="mx-auto max-w-6xl px-4 pt-4 pb-16 outline-none sm:px-6"
+			>
+				<p
+					className="cifras mb-3 text-sm text-efe-tinta-suave"
+					aria-live="polite"
+				>
+					{resultado.total === 1
+						? "1 requerimiento"
+						: `${numero.format(resultado.total)} requerimientos`}
+					{resultado.total > 1 && ", del más reciente al más antiguo"}
+				</p>
+
+				{resultado.total === 0 ? (
+					<SinResultados
+						consulta={filtros.q}
+						onLimpiar={hayFiltros ? () => actualizar(porDefecto) : undefined}
+					/>
+				) : (
+					<section
+						aria-labelledby="titulo-lista"
+						className={cn(
+							"overflow-hidden rounded-lg border border-efe-linea bg-white transition-opacity",
+							cargando && "opacity-60",
+						)}
+					>
+						<h2 id="titulo-lista" className="sr-only">
+							Requerimientos
+						</h2>
+						<div
+							aria-hidden
+							className="fila-ticket hidden border-b border-efe-linea px-5 py-2.5 text-xs font-medium text-efe-tinta-suave lg:grid"
+						>
+							<span className="c-cod">Código</span>
+							<span className="c-nom">Requerimiento</span>
+							<span className="c-are">Áreas y estado</span>
+							<span className="c-usu">Solicitante</span>
+							<span className="c-fec">Ingreso</span>
+						</div>
+						<ul className="divide-y divide-efe-linea">
+							{resultado.tickets.map((t) => (
+								<FilaTicket key={t.id} ticket={t} />
+							))}
+						</ul>
+					</section>
+				)}
+
+				{resultado.tickets.length < resultado.total && (
+					<div className="mt-6 flex flex-col items-center gap-2">
+						<button
+							type="button"
+							onClick={() =>
+								navigate({
+									search: (prev) => ({ ...prev, n: prev.n + POR_PAGINA }),
+									replace: true,
+									resetScroll: false,
+								})
+							}
+							className="h-11 cursor-pointer rounded-full bg-efe-azul px-6 text-sm font-semibold text-white hover:bg-efe-azul-hondo disabled:opacity-60"
+							disabled={cargando}
+						>
+							Mostrar {POR_PAGINA} más
+						</button>
+						<span className="cifras text-xs text-efe-tinta-suave">
+							Ves {numero.format(resultado.tickets.length)} de{" "}
+							{numero.format(resultado.total)}
+						</span>
+					</div>
+				)}
+			</main>
+
+			<GestionarFrente
+				ticket={resultado.gestion}
+				area={filtros.frente}
+				abierto={Boolean(filtros.sol)}
+				onCambiarArea={(frente) =>
+					navigate({
+						search: (prev) => ({ ...prev, frente }),
+						replace: true,
+						resetScroll: false,
+					})
+				}
+				onCerrar={() =>
+					navigate({
+						search: (prev) => ({ ...prev, sol: undefined, frente: undefined }),
+						replace: true,
+						resetScroll: false,
+					})
+				}
+			/>
+		</div>
+	);
+}
+
+function Buscador({
+	valor,
+	onBuscar,
+}: {
+	valor: string;
+	onBuscar: (q: string) => void;
+}) {
+	const [texto, setTexto] = useState(valor);
+	const id = useId();
+	const input = useRef<HTMLInputElement>(null);
+	const ultimo = useRef(valor);
+
+	// Sincroniza si la URL cambia desde fuera (p. ej. "Limpiar filtros").
+	useEffect(() => {
+		if (valor !== ultimo.current) {
+			ultimo.current = valor;
+			setTexto(valor);
+		}
+	}, [valor]);
+
+	useEffect(() => {
+		const limpio = texto.trim();
+		if (limpio === ultimo.current) return;
+		const t = setTimeout(() => {
+			ultimo.current = limpio;
+			onBuscar(limpio);
+		}, 250);
+		return () => clearTimeout(t);
+	}, [texto, onBuscar]);
+
+	return (
+		<search className="mt-7 block lg:mt-9">
+			{/* El titular de la página es también la etiqueta del buscador. */}
+			<h1 className="mb-3 text-2xl leading-tight font-semibold sm:text-3xl lg:text-4xl">
+				<label htmlFor={id}>Busca un requerimiento</label>
+			</h1>
+			<div className="relative">
+				<Search
+					aria-hidden
+					className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-efe-tinta-suave"
+				/>
+				<input
+					ref={input}
+					id={id}
+					type="search"
+					value={texto}
+					onChange={(e) => setTexto(e.target.value)}
+					placeholder="Código, nombre o solicitante"
+					autoComplete="off"
+					className="h-14 w-full rounded-lg border-0 bg-white pr-12 pl-12 text-base text-efe-marino shadow-[0_0_0_0_var(--efe-punto)] transition-shadow outline-none placeholder:text-efe-gris focus:shadow-[0_0_0_4px_var(--efe-punto)] motion-reduce:transition-none [&::-webkit-search-cancel-button]:appearance-none"
+				/>
+				{texto && (
+					<button
+						type="button"
+						onClick={() => {
+							setTexto("");
+							input.current?.focus();
+						}}
+						className="absolute top-1/2 right-2 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-efe-tinta-suave hover:bg-efe-niebla hover:text-efe-marino"
+					>
+						<X className="size-5" aria-hidden />
+						<span className="sr-only">Borrar búsqueda</span>
+					</button>
+				)}
+			</div>
+		</search>
+	);
+}
+
+function FiltroEstado({
+	actual,
+	conteo,
+	onCambiar,
+}: {
+	actual: Filtros["estado"];
+	conteo: Record<Estado | "todos", number>;
+	onCambiar: (estado: Filtros["estado"]) => void;
+}) {
+	const opciones: Filtros["estado"][] = ["todos", ...ESTADOS];
+	return (
+		<fieldset className="-mx-4 min-w-0 sm:-mx-6 lg:mx-0">
+			<legend className="sr-only">Estado</legend>
+			<div className="sin-scrollbar flex gap-2 overflow-x-auto px-4 sm:px-6 lg:px-0">
+				{opciones.map((e) => {
+					const activo = actual === e;
+					return (
+						<button
+							key={e}
+							type="button"
+							aria-pressed={activo}
+							onClick={() => onCambiar(e)}
+							className={cn(
+								"inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap",
+								activo
+									? "border-efe-marino bg-efe-marino text-white"
+									: "border-efe-linea bg-white text-efe-marino hover:border-efe-gris",
+							)}
+						>
+							{e !== "todos" && <PuntoEstado estado={e} className="size-2" />}
+							{e === "todos" ? "Todos" : ETIQUETA_ESTADO[e]}
+							<span
+								className={cn(
+									"cifras text-xs",
+									activo ? "text-white/70" : "text-efe-tinta-suave",
+								)}
+							>
+								{numero.format(conteo[e])}
+							</span>
+						</button>
+					);
+				})}
+			</div>
+		</fieldset>
+	);
+}
+
+function FiltroArea({
+	actual,
+	areas,
+	onCambiar,
+}: {
+	actual: string;
+	areas: string[];
+	onCambiar: (area: string) => void;
+}) {
+	const id = useId();
+	return (
+		<div className="flex items-center gap-2">
+			<label htmlFor={id} className="text-sm text-efe-tinta-suave">
+				Área
+			</label>
+			<select
+				id={id}
+				value={actual}
+				onChange={(e) => onCambiar(e.target.value)}
+				className="h-9 min-w-0 flex-1 cursor-pointer rounded-full border border-efe-linea bg-white px-3.5 text-base font-medium text-efe-marino sm:text-sm lg:flex-none"
+			>
+				<option value="todas">Todas las áreas</option>
+				{areas.map((a) => (
+					<option key={a} value={a}>
+						{a}
+					</option>
+				))}
+			</select>
+		</div>
+	);
+}
+
+function SinResultados({
+	consulta,
+	onLimpiar,
+}: {
+	consulta: string;
+	onLimpiar?: () => void;
+}) {
+	return (
+		<div className="rounded-lg border border-dashed border-efe-linea bg-white px-6 py-12 text-center">
+			<p className="font-semibold text-efe-marino">
+				{consulta
+					? `Ningún requerimiento coincide con “${consulta}”.`
+					: "Ningún requerimiento coincide con estos filtros."}
+			</p>
+			<p className="mt-1 text-sm text-efe-tinta-suave">
+				Prueba con el código del ticket o con menos palabras.
+			</p>
+			{onLimpiar && (
+				<button
+					type="button"
+					onClick={onLimpiar}
+					className="mt-5 h-10 cursor-pointer rounded-full border border-efe-azul px-5 text-sm font-semibold text-efe-azul hover:bg-efe-azul-claro hover:text-efe-azul-hondo"
+				>
+					Limpiar búsqueda y filtros
+				</button>
+			)}
+		</div>
+	);
+}
