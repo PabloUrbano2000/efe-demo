@@ -79,7 +79,10 @@ type Borrador = Omit<Ticket, "frentes" | "nota"> & { filas: Fila[] };
 
 // El CSV trae una fila por área y repite el mismo comentario en todas.
 // Aquí cada área pasa a ser un frente con sus propios pases y novedades.
-function armarFrentes(filas: Fila[]): { nota: string; frentes: Frente[] } {
+function armarFrentes(
+	filas: Fila[],
+	ingreso: { fecha: string | null; usuario: string },
+): { nota: string; frentes: Frente[] } {
 	const comentarios = new Set(filas.map((f) => f.comentario));
 	const comun = filas.length > 1 && comentarios.size === 1;
 	const nota = comun ? [...comentarios][0] : "";
@@ -108,11 +111,31 @@ function armarFrentes(filas: Fila[]): { nota: string; frentes: Frente[] } {
 					b.fechaReal ?? b.fechaTentativa ?? "",
 				),
 			);
-		const novedades: Novedad[] = comun
-			? []
-			: [...new Set(delArea.map((f) => f.comentario).filter(Boolean))].map(
-					(texto) => ({ fecha: null, autor: null, texto }),
-				);
+		// Bitácora reconstruida: el ingreso y cada pase instalado tienen fecha
+		// en el CSV; los comentarios sueltos no, y quedan como registro anterior.
+		const novedades: Novedad[] = [
+			...(ingreso.fecha
+				? [
+						{
+							fecha: ingreso.fecha,
+							autor: ingreso.usuario || null,
+							texto: "Solicitud registrada.",
+						},
+					]
+				: []),
+			...(comun
+				? []
+				: [...new Set(delArea.map((f) => f.comentario).filter(Boolean))].map(
+						(texto) => ({ fecha: null, autor: null, texto }),
+					)),
+			...pases
+				.filter((p) => p.fechaReal)
+				.map((p) => ({
+					fecha: p.fechaReal,
+					autor: null,
+					texto: `Pase a producción instalado${p.nombre ? ` (${p.nombre})` : ""}.`,
+				})),
+		];
 		return {
 			area,
 			estado,
@@ -173,7 +196,10 @@ export function obtenerTickets(): Datos {
 	}
 
 	const tickets: Ticket[] = [...grupos.values()].map(({ filas, ...t }) => {
-		const { nota, frentes } = armarFrentes(filas);
+		const { nota, frentes } = armarFrentes(filas, {
+			fecha: t.fechaIngreso,
+			usuario: t.usuario,
+		});
 		return {
 			...t,
 			nota,

@@ -138,8 +138,9 @@ function textoDestino(destino: Destino, desde: Destino | null): string {
 	if (destino === "no-prd") return "Se cerró sin pase a producción.";
 	if (destino === "desestimado") return "Se desestimó.";
 	const reabre = desde === "no-prd" || desde === "desestimado";
+	// Entre comillas: varias etiquetas ya empiezan con "En" ("Se registró en En desarrollo").
 	const verbo = !desde ? "Se registró en" : reabre ? "Se reabrió en" : "Pasó a";
-	return `${verbo} ${ETIQUETA_ETAPA[destino]}.`;
+	return `${verbo} «${ETIQUETA_ETAPA[destino]}».`;
 }
 
 function conMotivo(texto: string, motivo: string) {

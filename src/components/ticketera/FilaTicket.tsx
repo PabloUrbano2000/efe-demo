@@ -85,21 +85,54 @@ export function FilaTicket({ ticket }: { ticket: Ticket }) {
 					)}
 					<ul className="grid gap-3 lg:grid-cols-2">
 						{ticket.frentes.map((fr) => (
-							<DetalleFrente key={fr.area} ticketId={ticket.id} frente={fr} />
+							<DetalleFrente
+								key={fr.area}
+								frente={fr}
+								accion={
+									<Link
+										to="/"
+										search={(prev) => ({
+											...prev,
+											sol: ticket.id,
+											frente: fr.area,
+										})}
+										resetScroll={false}
+										className={claseBotonGestion}
+									>
+										<SquarePen aria-hidden className="size-4" />
+										Gestionar avance
+										<span className="sr-only"> de {fr.area}</span>
+									</Link>
+								}
+							/>
 						))}
 					</ul>
+					<Link
+						to="/solicitud/$id"
+						params={{ id: ticket.id }}
+						className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-efe-azul hover:text-efe-azul-hondo hover:underline"
+					>
+						Ver la ficha completa
+						<span className="sr-only"> de la solicitud {ticket.codigo}</span>
+					</Link>
 				</div>
 			)}
 		</li>
 	);
 }
 
-function DetalleFrente({
-	ticketId,
+export const claseBotonGestion =
+	"mt-3 inline-flex h-9 items-center gap-1.5 rounded-full border border-efe-azul px-4 text-sm font-semibold text-efe-azul hover:bg-efe-azul-claro hover:text-efe-azul-hondo";
+
+// Bloque de un área: estado, etapas, pases y (opcional) su bitácora.
+export function DetalleFrente({
 	frente,
+	accion,
+	conBitacora = true,
 }: {
-	ticketId: string;
 	frente: Frente;
+	accion?: React.ReactNode;
+	conBitacora?: boolean;
 }) {
 	return (
 		<li className="rounded-md border border-efe-linea bg-white p-4">
@@ -115,16 +148,7 @@ function DetalleFrente({
 				<EtapasFrente frente={frente} />
 			</div>
 
-			<Link
-				to="/"
-				search={(prev) => ({ ...prev, sol: ticketId, frente: frente.area })}
-				resetScroll={false}
-				className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-full border border-efe-azul px-4 text-sm font-semibold text-efe-azul hover:bg-efe-azul-claro hover:text-efe-azul-hondo"
-			>
-				<SquarePen aria-hidden className="size-4" />
-				Gestionar avance
-				<span className="sr-only"> de {frente.area}</span>
-			</Link>
+			{accion}
 
 			<section className="mt-4 border-t border-efe-linea pt-3">
 				<h4 className="text-sm font-medium text-efe-tinta-suave">
@@ -142,7 +166,7 @@ function DetalleFrente({
 				)}
 			</section>
 
-			{frente.novedades.length > 0 && (
+			{conBitacora && frente.novedades.length > 0 && (
 				<section className="mt-3 border-t border-efe-linea pt-3">
 					<h4 className="text-sm font-medium text-efe-tinta-suave">Bitácora</h4>
 					<ol className="mt-1.5 space-y-2.5">

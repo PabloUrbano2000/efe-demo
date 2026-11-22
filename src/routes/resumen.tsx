@@ -8,6 +8,7 @@ import { FileSpreadsheet, LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { Encabezado } from "#/components/ticketera/Encabezado";
+import { EnlaceSolicitud } from "#/components/ticketera/EnlaceSolicitud";
 import { PuntoEstado } from "#/components/ticketera/PuntoEstado";
 import {
 	nombreAmbito,
@@ -581,31 +582,6 @@ function TablaMeses({
 				)}
 			</table>
 		</div>
-	);
-}
-
-function EnlaceSolicitud({
-	ticketId,
-	codigo,
-	nombre,
-	area,
-}: {
-	ticketId: string;
-	codigo: string;
-	nombre: string;
-	area: string;
-}) {
-	return (
-		<Link
-			to="/"
-			search={{ q: codigo, sol: ticketId, frente: area }}
-			className="group block"
-		>
-			<span className="cifras font-semibold text-efe-azul group-hover:underline">
-				{codigo}
-			</span>{" "}
-			<span className="text-efe-marino">{nombre}</span>
-		</Link>
 	);
 }
 

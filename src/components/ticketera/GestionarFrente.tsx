@@ -6,7 +6,7 @@ import {
 	LoaderCircle,
 	X,
 } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Input } from "#/components/ui/input";
 import {
@@ -17,6 +17,7 @@ import {
 	SheetTitle,
 } from "#/components/ui/sheet";
 import { Textarea } from "#/components/ui/textarea";
+import { guardarAutor, useFirma } from "#/lib/firma";
 import {
 	type AccionFrente,
 	type Destino,
@@ -39,24 +40,6 @@ const botonPrimario =
 	"inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-efe-azul px-5 text-sm font-semibold text-white hover:bg-efe-azul-hondo disabled:cursor-wait disabled:opacity-70";
 const botonSecundario =
 	"inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-efe-linea px-4 text-sm font-semibold text-efe-marino hover:border-efe-gris";
-
-const CLAVE_AUTOR = "ticketera:autor";
-
-function leerAutor() {
-	try {
-		return localStorage.getItem(CLAVE_AUTOR) ?? "";
-	} catch {
-		return "";
-	}
-}
-
-function guardarAutor(valor: string) {
-	try {
-		localStorage.setItem(CLAVE_AUTOR, valor);
-	} catch {
-		// Sin almacenamiento (modo privado): se pide el nombre en cada visita.
-	}
-}
 
 function mensajeDe(error: unknown) {
 	if (error instanceof Error && error.message) return error.message;
@@ -167,14 +150,11 @@ type Ejecutar = (
 
 function Cuerpo({ ticket, frente }: { ticket: Ticket; frente: Frente }) {
 	const router = useRouter();
-	const [autor, setAutor] = useState("");
+	const [autor, setAutor] = useFirma();
 	const [errorAutor, setErrorAutor] = useState(false);
 	const [pendiente, setPendiente] = useState<string | null>(null);
 	const inputAutor = useRef<HTMLInputElement>(null);
 	const idAutor = useId();
-
-	// Se lee después de montar para no desalinear el HTML del servidor.
-	useEffect(() => setAutor(leerAutor()), []);
 
 	const ejecutar: Ejecutar = async (clave, accion, alTerminar) => {
 		if (autor.trim().length < 2) {

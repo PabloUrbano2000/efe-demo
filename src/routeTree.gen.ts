@@ -11,9 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as ActividadRouteImport } from './routes/actividad'
+import { Route as CalendarioRouteImport } from './routes/calendario'
+import { Route as DepurarRouteImport } from './routes/depurar'
 import { Route as ResumenRouteImport } from './routes/resumen'
 import { Route as DemoDrizzleRouteImport } from './routes/demo/drizzle'
 import { Route as DemoTableRouteImport } from './routes/demo/table'
+import { Route as SolicitudIdRouteImport } from './routes/solicitud.$id'
 import { Route as DemoFormAddressRouteImport } from './routes/demo/form.address'
 import { Route as DemoFormSimpleRouteImport } from './routes/demo/form.simple'
 
@@ -25,6 +29,21 @@ const IndexRoute = IndexRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ActividadRoute = ActividadRouteImport.update({
+  id: '/actividad',
+  path: '/actividad',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CalendarioRoute = CalendarioRouteImport.update({
+  id: '/calendario',
+  path: '/calendario',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DepurarRoute = DepurarRouteImport.update({
+  id: '/depurar',
+  path: '/depurar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResumenRoute = ResumenRouteImport.update({
@@ -42,6 +61,11 @@ const DemoTableRoute = DemoTableRouteImport.update({
   path: '/demo/table',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SolicitudIdRoute = SolicitudIdRouteImport.update({
+  id: '/solicitud/$id',
+  path: '/solicitud/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DemoFormAddressRoute = DemoFormAddressRouteImport.update({
   id: '/demo/form/address',
   path: '/demo/form/address',
@@ -56,18 +80,26 @@ const DemoFormSimpleRoute = DemoFormSimpleRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/actividad': typeof ActividadRoute
+  '/calendario': typeof CalendarioRoute
+  '/depurar': typeof DepurarRoute
   '/resumen': typeof ResumenRoute
   '/demo/drizzle': typeof DemoDrizzleRoute
   '/demo/table': typeof DemoTableRoute
+  '/solicitud/$id': typeof SolicitudIdRoute
   '/demo/form/address': typeof DemoFormAddressRoute
   '/demo/form/simple': typeof DemoFormSimpleRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/actividad': typeof ActividadRoute
+  '/calendario': typeof CalendarioRoute
+  '/depurar': typeof DepurarRoute
   '/resumen': typeof ResumenRoute
   '/demo/drizzle': typeof DemoDrizzleRoute
   '/demo/table': typeof DemoTableRoute
+  '/solicitud/$id': typeof SolicitudIdRoute
   '/demo/form/address': typeof DemoFormAddressRoute
   '/demo/form/simple': typeof DemoFormSimpleRoute
 }
@@ -75,9 +107,13 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/actividad': typeof ActividadRoute
+  '/calendario': typeof CalendarioRoute
+  '/depurar': typeof DepurarRoute
   '/resumen': typeof ResumenRoute
   '/demo/drizzle': typeof DemoDrizzleRoute
   '/demo/table': typeof DemoTableRoute
+  '/solicitud/$id': typeof SolicitudIdRoute
   '/demo/form/address': typeof DemoFormAddressRoute
   '/demo/form/simple': typeof DemoFormSimpleRoute
 }
@@ -86,27 +122,39 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
+    | '/actividad'
+    | '/calendario'
+    | '/depurar'
     | '/resumen'
     | '/demo/drizzle'
     | '/demo/table'
+    | '/solicitud/$id'
     | '/demo/form/address'
     | '/demo/form/simple'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
+    | '/actividad'
+    | '/calendario'
+    | '/depurar'
     | '/resumen'
     | '/demo/drizzle'
     | '/demo/table'
+    | '/solicitud/$id'
     | '/demo/form/address'
     | '/demo/form/simple'
   id:
     | '__root__'
     | '/'
     | '/about'
+    | '/actividad'
+    | '/calendario'
+    | '/depurar'
     | '/resumen'
     | '/demo/drizzle'
     | '/demo/table'
+    | '/solicitud/$id'
     | '/demo/form/address'
     | '/demo/form/simple'
   fileRoutesById: FileRoutesById
@@ -114,9 +162,13 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  ActividadRoute: typeof ActividadRoute
+  CalendarioRoute: typeof CalendarioRoute
+  DepurarRoute: typeof DepurarRoute
   ResumenRoute: typeof ResumenRoute
   DemoDrizzleRoute: typeof DemoDrizzleRoute
   DemoTableRoute: typeof DemoTableRoute
+  SolicitudIdRoute: typeof SolicitudIdRoute
   DemoFormAddressRoute: typeof DemoFormAddressRoute
   DemoFormSimpleRoute: typeof DemoFormSimpleRoute
 }
@@ -135,6 +187,27 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/actividad': {
+      id: '/actividad'
+      path: '/actividad'
+      fullPath: '/actividad'
+      preLoaderRoute: typeof ActividadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/calendario': {
+      id: '/calendario'
+      path: '/calendario'
+      fullPath: '/calendario'
+      preLoaderRoute: typeof CalendarioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/depurar': {
+      id: '/depurar'
+      path: '/depurar'
+      fullPath: '/depurar'
+      preLoaderRoute: typeof DepurarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/resumen': {
@@ -158,6 +231,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DemoTableRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/solicitud/$id': {
+      id: '/solicitud/$id'
+      path: '/solicitud/$id'
+      fullPath: '/solicitud/$id'
+      preLoaderRoute: typeof SolicitudIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/demo/form/address': {
       id: '/demo/form/address'
       path: '/demo/form/address'
@@ -178,9 +258,13 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  ActividadRoute: ActividadRoute,
+  CalendarioRoute: CalendarioRoute,
+  DepurarRoute: DepurarRoute,
   ResumenRoute: ResumenRoute,
   DemoDrizzleRoute: DemoDrizzleRoute,
   DemoTableRoute: DemoTableRoute,
+  SolicitudIdRoute: SolicitudIdRoute,
   DemoFormAddressRoute: DemoFormAddressRoute,
   DemoFormSimpleRoute: DemoFormSimpleRoute,
 }
