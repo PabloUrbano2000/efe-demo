@@ -78,6 +78,11 @@ export const frentes = pgTable(
 		estado: estadoEnum().notNull().default("en-curso"),
 		// Null en registros históricos que no dicen en qué etapa iban.
 		etapa: etapaEnum(),
+		// Comentario del área (texto plano): uno solo, que se reemplaza al
+		// actualizarlo (cada cambio queda además en la bitácora).
+		nota: text().notNull().default(""),
+		notaAutor: text("nota_autor"),
+		notaFecha: date("nota_fecha"),
 		actualizadoEn: timestamp("actualizado_en", { withTimezone: true })
 			.defaultNow()
 			.notNull(),

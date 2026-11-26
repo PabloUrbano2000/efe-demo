@@ -88,6 +88,7 @@ await db.transaction(async (tx) => {
 					area: fr.area,
 					estado: fr.estado,
 					etapa: fr.etapa,
+					nota: fr.nota?.texto ?? "",
 				})),
 			)
 			.returning({

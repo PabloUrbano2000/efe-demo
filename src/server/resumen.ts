@@ -267,6 +267,7 @@ export type FilaDetalle = {
 	estado: Frente["estado"];
 	etapa: Etapa | null;
 	diasEnCurso: number | null;
+	notaArea: string;
 	ultimaNovedadFecha: string | null;
 	ultimaNovedad: string;
 };
@@ -295,6 +296,7 @@ export const detalleResumen = createServerFn({ method: "GET" })
 						fr.estado === "en-curso" && t.fechaIngreso
 							? dias(t.fechaIngreso, hoy)
 							: null,
+					notaArea: fr.nota?.texto ?? "",
 					ultimaNovedadFecha: ultima?.fecha ?? null,
 					ultimaNovedad: ultima?.texto ?? (t.nota || ""),
 				};

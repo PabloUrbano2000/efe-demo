@@ -135,15 +135,13 @@ export function FilaTicket({ ticket }: { ticket: Ticket }) {
 export const claseBotonGestion =
 	"mt-3 inline-flex h-9 items-center gap-1.5 rounded-full border border-efe-azul px-4 text-sm font-semibold text-efe-azul hover:bg-efe-azul-claro hover:text-efe-azul-hondo";
 
-// Bloque de un área: estado, etapas y (opcional) su bitácora.
+// Bloque de un área: estado, etapas y su comentario.
 export function DetalleFrente({
 	frente,
 	accion,
-	conBitacora = true,
 }: {
 	frente: Frente;
 	accion?: React.ReactNode;
-	conBitacora?: boolean;
 }) {
 	return (
 		<li className="rounded-md border border-efe-linea bg-white p-4">
@@ -159,30 +157,25 @@ export function DetalleFrente({
 				<EtapasFrente frente={frente} />
 			</div>
 
-			{accion}
-
-			{conBitacora && frente.novedades.length > 0 && (
-				<section className="mt-4 border-t border-efe-linea pt-3">
-					<h4 className="text-sm font-medium text-efe-tinta-suave">Bitácora</h4>
-					<ol className="mt-1.5 space-y-2.5">
-						{[...frente.novedades].reverse().map((n, i) => (
-							<li
-								// biome-ignore lint/suspicious/noArrayIndexKey: las novedades no tienen id hasta pasar a la base de datos
-								key={i}
-								className="text-sm"
-							>
-								<p className="cifras text-xs text-efe-tinta-suave">
-									{n.fecha ? formatearFecha(n.fecha) : "Registro anterior"}
-									{n.autor && `, ${n.autor}`}
-								</p>
-								<p className="leading-relaxed whitespace-pre-line text-efe-marino">
-									{n.texto}
-								</p>
-							</li>
-						))}
-					</ol>
-				</section>
+			{frente.nota && (
+				<div className="mt-3 rounded-md bg-efe-niebla px-3 py-2.5 text-sm">
+					<p className="leading-relaxed whitespace-pre-line text-efe-marino">
+						{frente.nota.texto}
+					</p>
+					{(frente.nota.fecha || frente.nota.autor) && (
+						<p className="cifras mt-1 text-xs text-efe-tinta-suave">
+							{[
+								frente.nota.fecha && formatearFecha(frente.nota.fecha),
+								frente.nota.autor,
+							]
+								.filter(Boolean)
+								.join(", ")}
+						</p>
+					)}
+				</div>
 			)}
+
+			{accion}
 		</li>
 	);
 }

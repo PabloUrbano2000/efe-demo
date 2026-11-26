@@ -8,6 +8,13 @@
       "when": 1795717496843,
       "tag": "20261126182456_inicial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795721627867,
+      "tag": "20261126193347_nota_por_area",
+      "breakpoints": true
     }
   ]
 }

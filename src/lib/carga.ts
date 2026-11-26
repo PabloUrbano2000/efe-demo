@@ -59,7 +59,7 @@ export const COLUMNAS = [
 		nombre: "Comentario",
 		obligatoria: false,
 		ayuda:
-			"Si es igual en todas las filas de la solicitud, queda como nota general; si no, en la bitácora de su área.",
+			"Comentario del área, en texto plano. Si la fila no tiene área, queda como nota de la solicitud.",
 	},
 	{
 		nombre: "Etapa",

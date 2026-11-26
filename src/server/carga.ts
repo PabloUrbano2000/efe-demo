@@ -319,17 +319,15 @@ async function analizar(
 	return { resultado, grupos: nuevas };
 }
 
-// Comentario igual en todas las filas: nota general. Si no, cada uno va a la
-// bitácora de su área (sin fecha, como registro anterior).
+// El Comentario de cada fila es el comentario de su área, tal cual (texto
+// plano). Solo el de una fila sin área queda como nota de la solicitud.
 function notaYComentarios(g: Grupo) {
-	const textos = new Set(g.comentarios.map((c) => c.texto));
-	if (textos.size === 1 || g.frentes.length === 0)
-		return {
-			nota: [...textos].filter(Boolean).join("\n"),
-			porArea: new Map<string, string>(),
-		};
 	return {
-		nota: "",
+		nota: [
+			...new Set(
+				g.comentarios.filter((c) => !c.area && c.texto).map((c) => c.texto),
+			),
+		].join("\n"),
 		porArea: new Map(
 			g.comentarios
 				.filter((c) => c.area && c.texto)
@@ -391,12 +389,16 @@ async function registrar(db: Database, grupos: Grupo[], autor: string) {
 			const idsFrentes = await tx
 				.insert(frentes)
 				.values(
-					filasFrentes.map(({ fr, solicitudId }) => ({
-						solicitudId,
-						area: fr.area,
-						estado: fr.estado,
-						etapa: fr.etapa,
-					})),
+					filasFrentes.map(({ g, fr, solicitudId }) => {
+						const nota = notaYComentarios(g).porArea.get(fr.area);
+						return {
+							solicitudId,
+							area: fr.area,
+							estado: fr.estado,
+							etapa: fr.etapa,
+							...(nota ? { nota, notaAutor: autor, notaFecha: hoy } : {}),
+						};
+					}),
 				)
 				.returning({
 					id: frentes.id,
@@ -409,7 +411,6 @@ async function registrar(db: Database, grupos: Grupo[], autor: string) {
 
 			const filasNovedades = filasFrentes.flatMap(({ g, fr, solicitudId }) => {
 				const frenteId = idFrente.get(`${solicitudId}|${fr.area}`) as number;
-				const comentario = notaYComentarios(g).porArea.get(fr.area);
 				const prd = g.fechasPrd.get(fr.area);
 				const lista: Novedad[] = [
 					{
@@ -417,9 +418,6 @@ async function registrar(db: Database, grupos: Grupo[], autor: string) {
 						autor: g.usuario,
 						texto: "Solicitud registrada.",
 					},
-					...(comentario
-						? [{ fecha: null, autor: null, texto: comentario }]
-						: []),
 					...(prd
 						? [{ fecha: prd, autor: null, texto: "Pasó a producción." }]
 						: []),

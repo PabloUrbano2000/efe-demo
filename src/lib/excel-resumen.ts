@@ -250,6 +250,7 @@ function hojaDetalle(ws: Worksheet, d: Detalle) {
 		{ header: "Estado", width: 17 },
 		{ header: "Etapa", width: 19 },
 		{ header: "Días en curso", width: 13 },
+		{ header: "Comentario del área", width: 45 },
 		{ header: "Fecha de la última novedad", width: 16 },
 		{ header: "Última novedad", width: 60 },
 	];
@@ -272,12 +273,13 @@ function hojaDetalle(ws: Worksheet, d: Detalle) {
 					? ETIQUETA_ETAPA[f.etapa]
 					: "Sin registrar",
 			f.diasEnCurso,
+			f.notaArea,
 			fecha(f.ultimaNovedadFecha),
 			f.ultimaNovedad,
 		]);
 		fila.font = { name: FUENTE, color: { argb: C.marino } };
 		fila.alignment = { vertical: "top", wrapText: true };
-		for (const col of [5, 10]) fila.getCell(col).numFmt = FECHA;
+		for (const col of [5, 11]) fila.getCell(col).numFmt = FECHA;
 		fila.getCell(1).font = {
 			name: FUENTE,
 			bold: true,
@@ -300,7 +302,7 @@ function hojaDetalle(ws: Worksheet, d: Detalle) {
 			c.border = bordeFino;
 		});
 	}
-	ws.autoFilter = { from: "A1", to: "K1" };
+	ws.autoFilter = { from: "A1", to: "L1" };
 }
 
 export function nombreArchivo(

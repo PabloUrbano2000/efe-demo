@@ -386,8 +386,27 @@ export const gestionarFrente = createServerFn({ method: "POST" })
 						);
 						mensaje = `${frente.area}: ${textoDestino(accion.destino, desde)}`;
 					} else {
-						texto = accion.texto;
-						mensaje = `Novedad anotada en ${frente.area}`;
+						// Comentario del área: se reemplaza; la bitácora guarda el cambio.
+						if (accion.texto === (frente.nota?.texto ?? ""))
+							throw new Error("El comentario no cambió.");
+						await tx
+							.update(frentes)
+							.set(
+								accion.texto
+									? {
+											nota: accion.texto,
+											notaAutor: data.autor,
+											notaFecha: hoyEnLima(),
+										}
+									: { nota: "", notaAutor: null, notaFecha: null },
+							)
+							.where(eq(frentes.id, frenteId));
+						texto = accion.texto
+							? `Comentario actualizado:\n${accion.texto}`
+							: "Se borró el comentario.";
+						mensaje = accion.texto
+							? `Comentario guardado en ${frente.area}`
+							: `Comentario borrado en ${frente.area}`;
 					}
 
 					await tx.insert(novedades).values({

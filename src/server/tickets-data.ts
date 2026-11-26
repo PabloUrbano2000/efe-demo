@@ -42,6 +42,9 @@ async function cargar(db: Database, solicitudId?: number): Promise<Ticket[]> {
 			area: f.area,
 			estado: f.estado,
 			etapa: f.etapa,
+			nota: f.nota
+				? { texto: f.nota, autor: f.notaAutor, fecha: f.notaFecha }
+				: null,
 			novedades: [],
 		};
 		porFrente.set(f.id, frente);
@@ -52,6 +55,7 @@ async function cargar(db: Database, solicitudId?: number): Promise<Ticket[]> {
 	}
 	for (const n of filasNovedades)
 		porFrente.get(n.frenteId)?.novedades.push({
+			id: n.id,
 			fecha: n.fecha,
 			autor: n.autor,
 			texto: n.texto,
@@ -114,7 +118,10 @@ function indexar(t: Ticket) {
 		t.usuario,
 		t.proyecto ?? "",
 		t.nota,
-		...t.frentes.flatMap((fr) => [...fr.novedades.map((n) => n.texto)]),
+		...t.frentes.flatMap((fr) => [
+			fr.nota?.texto ?? "",
+			...fr.novedades.map((n) => n.texto),
+		]),
 	]
 		.join(" ")
 		.normalize("NFD")

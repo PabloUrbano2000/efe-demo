@@ -155,7 +155,7 @@ export const depuracionPendiente = createServerFn({ method: "GET" })
 		for (const t of tickets)
 			for (const fr of t.frentes) {
 				if (fr.estado !== "en-curso" || fr.etapa) continue;
-				const comentario = fr.novedades.filter((n) => !n.fecha).at(-1)?.texto;
+				const comentario = fr.nota?.texto;
 				todas.push({
 					ticketId: t.id,
 					codigo: t.codigo,

@@ -34,17 +34,17 @@ function armarFrentes(
 	filas: Fila[],
 	ingreso: { fecha: string | null; usuario: string },
 ): { nota: string; frentes: Frente[] } {
-	const comentarios = new Set(filas.map((f) => f.comentario));
-	const comun = filas.length > 1 && comentarios.size === 1;
-	const nota = comun ? [...comentarios][0] : "";
-
+	// El Comentario de cada fila es el comentario de su área, tal cual.
 	const porArea = new Map<string, Fila[]>();
 	for (const f of filas)
 		porArea.set(f.area, [...(porArea.get(f.area) ?? []), f]);
 
 	const frentes = [...porArea].map(([area, delArea]): Frente => {
 		const estado = estadoGlobal(delArea.map((f) => f.estado));
-		// Las fechas de pase a producción ya ocurridas quedan en la bitácora; las
+		const comentario = [
+			...new Set(delArea.map((f) => f.comentario.trim()).filter(Boolean)),
+		].join("\n");
+		// Las fechas de pase a producción ya ocurridas quedan registradas; las
 		// tentativas de lo que sigue en curso no se conservan.
 		const instalados = delArea
 			.filter((f) => f.estado === "atendido" && f.fechaPrd)
@@ -53,8 +53,7 @@ function armarFrentes(
 				fase: f.comentario.match(/^\s*(fase\s*\d+)/i)?.[1] ?? null,
 			}))
 			.sort((a, b) => a.fecha.localeCompare(b.fecha));
-		// Bitácora reconstruida: el ingreso y cada pase a producción tienen fecha
-		// en el CSV; los comentarios sueltos no, y quedan como registro anterior.
+		// Registro interno de cambios: el ingreso y cada pase a producción.
 		const novedades: Novedad[] = [
 			...(ingreso.fecha
 				? [
@@ -65,11 +64,6 @@ function armarFrentes(
 						},
 					]
 				: []),
-			...(comun
-				? []
-				: [...new Set(delArea.map((f) => f.comentario).filter(Boolean))].map(
-						(texto) => ({ fecha: null, autor: null, texto }),
-					)),
 			...instalados.map((p) => ({
 				fecha: p.fecha,
 				autor: null,
@@ -81,11 +75,12 @@ function armarFrentes(
 			estado,
 			// El histórico solo permite saber la etapa de lo que ya pasó a producción.
 			etapa: estado === "atendido" ? "produccion" : null,
+			nota: comentario ? { texto: comentario, autor: null, fecha: null } : null,
 			novedades,
 		};
 	});
 
-	return { nota, frentes };
+	return { nota: "", frentes };
 }
 
 export function ticketsDesdeCsv(csv: string): Ticket[] {

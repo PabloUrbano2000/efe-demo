@@ -40,9 +40,17 @@ export const ETIQUETA_ETAPA: Record<Etapa, string> = {
 
 // Una novedad de la bitácora: lo que hoy se avisa por correo.
 export type Novedad = {
+	// Orden de registro (id en la base); desempata novedades del mismo día.
+	id?: number;
 	fecha: string | null;
 	autor: string | null;
 	texto: string;
+};
+
+export type NotaFrente = {
+	texto: string;
+	autor: string | null;
+	fecha: string | null;
 };
 
 // Lo que hace un área dentro de una solicitud. Cada área avanza por su cuenta.
@@ -51,6 +59,8 @@ export type Frente = {
 	estado: Estado;
 	// null: el registro histórico no dice en qué etapa va.
 	etapa: Etapa | null;
+	// Comentario del área (texto plano): uno solo, se reemplaza al actualizarlo.
+	nota: NotaFrente | null;
 	novedades: Novedad[];
 };
 
@@ -206,8 +216,9 @@ export const accionFrenteSchema = z.object({
 			comentario: textoOpcional,
 		}),
 		z.object({
-			tipo: z.literal("novedad"),
-			texto: z.string().trim().min(3, "Escribe la novedad.").max(2000),
+			// Reemplaza el comentario del área; vacío lo borra.
+			tipo: z.literal("nota"),
+			texto: z.string().trim().max(2000, "El comentario es muy largo."),
 		}),
 	]),
 });

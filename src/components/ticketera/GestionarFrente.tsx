@@ -81,7 +81,7 @@ export function GestionarFrente({
 								</SheetClose>
 							</div>
 							<SheetDescription className="sr-only">
-								Avance del área {frente.area}: etapa y bitácora.
+								Avance del área {frente.area}: etapa y comentario.
 							</SheetDescription>
 							<nav aria-label="Áreas de la solicitud" className="mt-4">
 								<ul className="flex flex-wrap gap-2">
@@ -206,7 +206,7 @@ function Cuerpo({ ticket, frente }: { ticket: Ticket; frente: Frente }) {
 				>
 					{errorAutor
 						? "Escribe tu nombre para firmar el cambio."
-						: "Cada cambio queda en la bitácora con tu nombre y la fecha."}
+						: "Tu nombre queda en el comentario y en los cambios de etapa."}
 				</p>
 			</div>
 
@@ -216,7 +216,7 @@ function Cuerpo({ ticket, frente }: { ticket: Ticket; frente: Frente }) {
 					pendiente={pendiente}
 					ejecutar={ejecutar}
 				/>
-				<SeccionBitacora
+				<SeccionComentario
 					frente={frente}
 					pendiente={pendiente}
 					ejecutar={ejecutar}
@@ -271,8 +271,8 @@ function SeccionEtapa({ frente, pendiente, ejecutar }: PropsSeccion) {
 				<Titulo>Etapa</Titulo>
 				<EtapasFrente frente={frente} />
 				<p className="mt-3 text-sm text-efe-tinta-suave">
-					Esta área ya pasó a producción y su etapa no se puede cambiar. Puedes
-					seguir anotando novedades en la bitácora.
+					Esta área ya pasó a producción y su etapa no se puede cambiar. El
+					comentario sí se puede actualizar.
 				</p>
 			</section>
 		);
@@ -455,71 +455,62 @@ function SeccionEtapa({ frente, pendiente, ejecutar }: PropsSeccion) {
 	);
 }
 
-function SeccionBitacora({ frente, pendiente, ejecutar }: PropsSeccion) {
-	const [texto, setTexto] = useState("");
-	const [error, setError] = useState(false);
+function SeccionComentario({ frente, pendiente, ejecutar }: PropsSeccion) {
+	const actual = frente.nota?.texto ?? "";
+	const [texto, setTexto] = useState(actual);
 	const id = useId();
+	const cambia = texto.trim() !== actual;
 
 	return (
 		<section>
-			<Titulo>Bitácora</Titulo>
+			<Titulo>Comentario del área</Titulo>
 			<form
 				className="space-y-2"
 				onSubmit={(e) => {
 					e.preventDefault();
-					if (texto.trim().length < 3) {
-						setError(true);
-						return;
-					}
-					ejecutar("novedad", { tipo: "novedad", texto }, () => setTexto(""));
+					if (!cambia) return;
+					ejecutar("nota", { tipo: "nota", texto });
 				}}
 			>
 				<label htmlFor={id} className="sr-only">
-					Nueva novedad
+					Comentario del área {frente.area}
 				</label>
 				<Textarea
 					id={id}
-					rows={3}
+					rows={4}
 					value={texto}
-					onChange={(e) => {
-						setTexto(e.target.value);
-						setError(false);
-					}}
-					placeholder="Lo que antes iba por correo: acuerdos, conformidades, bloqueos"
-					aria-invalid={error}
+					onChange={(e) => setTexto(e.target.value)}
+					placeholder="Cómo va el área hoy: acuerdos, pendientes, bloqueos"
+					aria-describedby={`${id}-ayuda`}
 					className={claseTexto}
 				/>
-				{error && (
-					<p role="alert" className="text-sm text-destructive">
-						Escribe la novedad antes de anotarla.
-					</p>
-				)}
-				<button
-					type="submit"
-					disabled={pendiente !== null}
-					className={botonPrimario}
-				>
-					{pendiente === "novedad" && <Girando />}
-					Anotar en la bitácora
-				</button>
+				<p id={`${id}-ayuda`} className="text-sm text-efe-tinta-suave">
+					{frente.nota
+						? `Actualizado${frente.nota.fecha ? ` el ${formatearFecha(frente.nota.fecha)}` : ""}${frente.nota.autor ? ` por ${frente.nota.autor}` : ""}. Al guardar se reemplaza.`
+						: "Un solo comentario por área: se reemplaza cada vez que lo actualizas."}
+				</p>
+				<div className="flex gap-2">
+					<button
+						type="submit"
+						disabled={pendiente !== null || !cambia}
+						className={cn(botonPrimario, "disabled:cursor-not-allowed")}
+					>
+						{pendiente === "nota" && <Girando />}
+						{actual && !texto.trim()
+							? "Borrar comentario"
+							: "Guardar comentario"}
+					</button>
+					{cambia && (
+						<button
+							type="button"
+							onClick={() => setTexto(actual)}
+							className={botonSecundario}
+						>
+							Deshacer
+						</button>
+					)}
+				</div>
 			</form>
-
-			{frente.novedades.length > 0 && (
-				<ol className="mt-5 space-y-3 border-l border-efe-linea pl-4">
-					{[...frente.novedades].reverse().map((n, i) => (
-						// biome-ignore lint/suspicious/noArrayIndexKey: las novedades no tienen id hasta pasar a la base de datos
-						<li key={frente.novedades.length - i} className="text-sm">
-							<p className="cifras text-xs text-efe-tinta-suave">
-								{n.fecha ? formatearFecha(n.fecha) : "Registro anterior"}
-								{n.autor && `, ${n.autor}`}
-							</p>
-							<p className="leading-relaxed whitespace-pre-line text-efe-marino">
-								{n.texto}
-							</p>
-						</li>
-					))}
-				</ol>
-			)}
 		</section>
 	);
 }
