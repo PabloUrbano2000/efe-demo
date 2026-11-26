@@ -29,6 +29,7 @@ import { cn } from "#/lib/utils";
 import { listarSolicitantes } from "#/server/catalogos";
 import { crearTicket, editarTicket } from "#/server/tickets";
 import { PuntoEstado } from "./PuntoEstado";
+import { SelectorSolicitante } from "./SelectorSolicitante";
 
 // Mismo formulario para crear una solicitud y para editarla desde la ficha.
 // Al editar, el código queda fijo y el cambio se firma.
@@ -215,6 +216,14 @@ function PanelSolicitud({
 				side="right"
 				showCloseButton={false}
 				className="w-full gap-0 border-l-0 bg-white sm:max-w-md"
+				onEscapeKeyDown={(e) => {
+					// Con la lista de solicitantes abierta, Escape solo la cierra.
+					if (
+						e.target instanceof HTMLElement &&
+						e.target.getAttribute("aria-expanded") === "true"
+					)
+						e.preventDefault();
+				}}
 				onInteractOutside={(e) => {
 					// Evita perder lo escrito por un clic accidental fuera del panel.
 					if (form.state.isDirty) e.preventDefault();
@@ -234,7 +243,7 @@ function PanelSolicitud({
 					</div>
 					<SheetDescription className="mt-1 text-sm text-white/75">
 						{editando
-							? "El código no se puede cambiar. Lo que cambies queda en la bitácora con tu firma."
+							? "Puedes cambiar todo menos el código."
 							: "Cada área elegida lleva su propio avance, desde la cola hasta producción. Si aún no se sabe, déjala sin área."}
 					</SheetDescription>
 				</div>
@@ -285,7 +294,7 @@ function PanelSolicitud({
 								>
 									{errorAutor
 										? "Escribe tu nombre para firmar el cambio."
-										: "El cambio queda en la bitácora con tu nombre y la fecha."}
+										: "Para saber quién hizo el cambio."}
 								</p>
 							</div>
 						)}
@@ -384,11 +393,14 @@ function PanelSolicitud({
 											etiqueta="Solicitante"
 											errores={field.state.meta.errors}
 										>
-											<Input
+											<SelectorSolicitante
 												id={`${prefijo}-usuario`}
-												list={`${prefijo}-usuario-lista`}
-												value={field.state.value}
-												onBlur={() => {
+												valor={field.state.value}
+												opciones={
+													solicitantes ? [...solicitantes.values()] : null
+												}
+												onCambiar={field.handleChange}
+												onSalir={() => {
 													// Deja el nombre tal como está en el catálogo.
 													const nombre = solicitantes?.get(
 														claveSolicitante(field.state.value),
@@ -397,18 +409,10 @@ function PanelSolicitud({
 														field.handleChange(nombre);
 													field.handleBlur();
 												}}
-												onChange={(e) => field.handleChange(e.target.value)}
-												placeholder="Escribe para buscar"
-												autoComplete="off"
-												aria-invalid={field.state.meta.errors.length > 0}
-												aria-describedby={`${prefijo}-usuario-error`}
+												invalido={field.state.meta.errors.length > 0}
+												describedBy={`${prefijo}-usuario-error`}
 												className={claseCampo}
 											/>
-											<datalist id={`${prefijo}-usuario-lista`}>
-												{[...(solicitantes?.values() ?? [])].map((s) => (
-													<option key={s} value={s} />
-												))}
-											</datalist>
 										</Campo>
 									)}
 								</form.Field>
