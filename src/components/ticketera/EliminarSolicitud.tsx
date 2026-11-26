@@ -31,10 +31,6 @@ export function EliminarSolicitud({ ticket }: { ticket: Ticket }) {
 	const id = useId();
 	const campo = useRef<HTMLInputElement>(null);
 
-	const novedades = ticket.frentes.reduce(
-		(n, fr) => n + fr.novedades.length,
-		0,
-	);
 	const coincide = texto.trim() === ticket.codigo;
 
 	const eliminar = async () => {
@@ -95,9 +91,10 @@ export function EliminarSolicitud({ ticket }: { ticket: Ticket }) {
 							¿Eliminar la solicitud {ticket.codigo}?
 						</AlertDialogTitle>
 						<AlertDialogDescription className="text-efe-tinta-suave">
-							Se borran {plural(ticket.frentes.length, "área", "áreas")} y{" "}
-							{plural(novedades, "novedad", "novedades")} de la bitácora. No se
-							puede deshacer.
+							{ticket.frentes.length > 0
+								? `Se borra junto con ${plural(ticket.frentes.length, "área", "áreas")} y su avance.`
+								: "Se borra la solicitud."}{" "}
+							No se puede deshacer.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<div>

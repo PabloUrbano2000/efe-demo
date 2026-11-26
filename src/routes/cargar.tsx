@@ -309,7 +309,7 @@ function PaginaCarga() {
 							>
 								{errorAutor
 									? "Escribe tu nombre para firmar la carga."
-									: "Queda en la bitácora de cada área cargada."}
+									: "Para saber quién hizo la carga."}
 							</p>
 						</div>
 						<div>

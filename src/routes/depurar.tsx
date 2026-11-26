@@ -91,8 +91,7 @@ function PaginaDepuracion() {
 					</h1>
 					<p className="mt-2 max-w-[62ch] text-white/80">
 						Áreas que figuran en curso, pero el registro anterior no dice en qué
-						etapa van. Decide qué pasó con cada una; el cambio queda firmado en
-						su bitácora.
+						etapa van. Decide qué pasó con cada una; el cambio queda firmado.
 					</p>
 					<fieldset className="mt-5">
 						<legend className="sr-only">Área</legend>
@@ -175,7 +174,7 @@ function PaginaDepuracion() {
 						>
 							{errorAutor
 								? "Escribe tu nombre para firmar los cambios."
-								: "Queda en la bitácora de cada área que resuelvas."}
+								: "Para saber quién hizo cada cambio."}
 						</p>
 					</div>
 				</div>
