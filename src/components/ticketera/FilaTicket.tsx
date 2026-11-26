@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import {
 	ETIQUETA_ESTADO,
 	type Frente,
+	fechaProduccion,
 	formatearFecha,
 	type Ticket,
 } from "#/lib/tickets";
@@ -143,6 +144,7 @@ export function DetalleFrente({
 	frente: Frente;
 	accion?: React.ReactNode;
 }) {
+	const prd = fechaProduccion(frente);
 	return (
 		<li className="rounded-md border border-efe-linea bg-white p-4">
 			<div className="flex items-center justify-between gap-3">
@@ -157,8 +159,20 @@ export function DetalleFrente({
 				<EtapasFrente frente={frente} />
 			</div>
 
+			{prd && (
+				<p className="cifras mt-2 text-sm text-efe-tinta-suave">
+					Fecha PRD:{" "}
+					<span className="font-medium text-efe-marino">
+						{formatearFecha(prd)}
+					</span>
+				</p>
+			)}
+
 			{frente.nota && (
 				<div className="mt-3 rounded-md bg-efe-niebla px-3 py-2.5 text-sm">
+					<p className="mb-0.5 text-xs font-medium text-efe-tinta-suave">
+						Comentario
+					</p>
 					<p className="leading-relaxed whitespace-pre-line text-efe-marino">
 						{frente.nota.texto}
 					</p>

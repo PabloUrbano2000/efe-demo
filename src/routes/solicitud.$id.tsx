@@ -96,12 +96,20 @@ function Ficha() {
 								{formatearFecha(ticket.fechaIngreso)}
 							</dd>
 						</div>
-						{ticket.proyecto && (
-							<div>
-								<dt className="text-white/70">Proyecto</dt>
-								<dd className="font-medium">{ticket.proyecto}</dd>
-							</div>
-						)}
+						<div>
+							<dt className="text-white/70">Proyecto</dt>
+							<dd className="font-medium">
+								{ticket.proyecto ?? "Sin proyecto"}
+							</dd>
+						</div>
+						<div>
+							<dt className="text-white/70">Dirigido a</dt>
+							<dd className="font-medium">
+								{ticket.frentes.length > 0
+									? ticket.frentes.map((f) => f.area).join(", ")
+									: "Sin área asignada"}
+							</dd>
+						</div>
 						<div>
 							<dt className="text-white/70">Estado</dt>
 							<dd className="inline-flex items-center gap-1.5 font-medium">
@@ -123,9 +131,17 @@ function Ficha() {
 				className="mx-auto max-w-6xl space-y-10 px-4 pt-6 pb-16 outline-none sm:px-6"
 			>
 				{ticket.nota && (
-					<p className="max-w-[68ch] leading-relaxed whitespace-pre-line text-efe-marino">
-						{ticket.nota}
-					</p>
+					<section aria-labelledby="t-nota" className="max-w-[68ch]">
+						<h2
+							id="t-nota"
+							className="mb-1.5 text-lg font-semibold text-efe-marino"
+						>
+							Nota general
+						</h2>
+						<p className="leading-relaxed whitespace-pre-line text-efe-marino">
+							{ticket.nota}
+						</p>
+					</section>
 				)}
 
 				<section aria-labelledby="t-areas">

@@ -232,3 +232,20 @@ export function destinoActual(frente: Frente): Destino | null {
 		return frente.estado;
 	return frente.etapa;
 }
+
+// Fecha en que el área pasó a producción, según su registro de cambios (la
+// carga del Excel o el cambio de etapa). null si no está en producción o el
+// histórico no trae la fecha.
+export function fechaProduccion(frente: Frente): string | null {
+	if (frente.estado !== "atendido") return null;
+	const pases = frente.novedades.filter(
+		(n) =>
+			n.fecha && /producci[oó]n/i.test(n.texto) && !/sin pase/i.test(n.texto),
+	);
+	return (
+		pases
+			.map((n) => n.fecha as string)
+			.sort()
+			.at(-1) ?? null
+	);
+}
