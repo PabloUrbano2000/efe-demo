@@ -7,6 +7,7 @@ import {
 import { FileSpreadsheet, LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
+import { Desplegable } from "#/components/ticketera/Desplegable";
 import { Encabezado } from "#/components/ticketera/Encabezado";
 import { EnlaceSolicitud } from "#/components/ticketera/EnlaceSolicitud";
 import { PuntoEstado } from "#/components/ticketera/PuntoEstado";
@@ -273,7 +274,7 @@ function Controles({ resumen: r }: { resumen: Resumen }) {
 					>
 						Desde
 					</label>
-					<select
+					<Desplegable
 						id={ids.desde}
 						value={r.desde}
 						onChange={(e) => ir({ desde: e.target.value, hasta: r.hasta })}
@@ -284,7 +285,7 @@ function Controles({ resumen: r }: { resumen: Resumen }) {
 								{nombreMes(m, true)}
 							</option>
 						))}
-					</select>
+					</Desplegable>
 				</div>
 				<div>
 					<label
@@ -293,7 +294,7 @@ function Controles({ resumen: r }: { resumen: Resumen }) {
 					>
 						Hasta
 					</label>
-					<select
+					<Desplegable
 						id={ids.hasta}
 						value={r.hasta}
 						onChange={(e) => ir({ desde: r.desde, hasta: e.target.value })}
@@ -304,7 +305,7 @@ function Controles({ resumen: r }: { resumen: Resumen }) {
 								{nombreMes(m, true)}
 							</option>
 						))}
-					</select>
+					</Desplegable>
 				</div>
 				<div className="col-span-2 md:col-span-1">
 					<label
@@ -313,7 +314,7 @@ function Controles({ resumen: r }: { resumen: Resumen }) {
 					>
 						Área
 					</label>
-					<select
+					<Desplegable
 						id={ids.area}
 						value={r.area}
 						onChange={(e) => ir({ area: e.target.value })}
@@ -325,7 +326,7 @@ function Controles({ resumen: r }: { resumen: Resumen }) {
 								{a}
 							</option>
 						))}
-					</select>
+					</Desplegable>
 				</div>
 				<div className="col-span-2 md:col-span-1">
 					<label
@@ -334,7 +335,7 @@ function Controles({ resumen: r }: { resumen: Resumen }) {
 					>
 						Proyecto
 					</label>
-					<select
+					<Desplegable
 						id={ids.proyecto}
 						value={r.proyecto}
 						onChange={(e) => ir({ proyecto: e.target.value })}
@@ -347,7 +348,7 @@ function Controles({ resumen: r }: { resumen: Resumen }) {
 								{p}
 							</option>
 						))}
-					</select>
+					</Desplegable>
 				</div>
 			</div>
 		</div>

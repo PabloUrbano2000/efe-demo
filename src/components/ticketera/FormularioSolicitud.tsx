@@ -28,6 +28,7 @@ import {
 import { cn } from "#/lib/utils";
 import { listarSolicitantes } from "#/server/catalogos";
 import { crearTicket, editarTicket } from "#/server/tickets";
+import { Desplegable } from "./Desplegable";
 import { PuntoEstado } from "./PuntoEstado";
 import { SelectorSolicitante } from "./SelectorSolicitante";
 
@@ -419,7 +420,7 @@ function PanelSolicitud({
 								<form.Field name="proyecto">
 									{(field) => (
 										<Campo id={`${prefijo}-proyecto`} etiqueta="Proyecto">
-											<select
+											<Desplegable
 												id={`${prefijo}-proyecto`}
 												value={field.state.value}
 												onChange={(e) =>
@@ -427,10 +428,7 @@ function PanelSolicitud({
 														e.target.value as Valores["proyecto"],
 													)
 												}
-												className={cn(
-													claseCampo,
-													"w-full cursor-pointer border px-3",
-												)}
+												className={cn(claseCampo, "border px-3")}
 											>
 												<option value="">Sin proyecto</option>
 												{PROYECTOS.map((p) => (
@@ -438,7 +436,7 @@ function PanelSolicitud({
 														{p}
 													</option>
 												))}
-											</select>
+											</Desplegable>
 										</Campo>
 									)}
 								</form.Field>

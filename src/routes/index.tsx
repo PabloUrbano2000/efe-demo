@@ -6,6 +6,7 @@ import {
 import { Search, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { z } from "zod";
+import { Desplegable } from "#/components/ticketera/Desplegable";
 import { Encabezado } from "#/components/ticketera/Encabezado";
 import { FilaTicket } from "#/components/ticketera/FilaTicket";
 import { CrearRegistro } from "#/components/ticketera/FormularioSolicitud";
@@ -345,11 +346,12 @@ function FiltroArea({
 			>
 				Área
 			</label>
-			<select
+			<Desplegable
 				id={id}
 				value={actual}
 				onChange={(e) => onCambiar(e.target.value)}
-				className="h-9 min-w-0 flex-1 cursor-pointer rounded-full border border-efe-linea bg-white px-3.5 text-base font-medium text-efe-marino sm:text-sm lg:flex-none"
+				contenedor="flex-1 lg:flex-none"
+				className="h-9 rounded-full border border-efe-linea bg-white px-3.5 text-base font-medium text-efe-marino sm:text-sm"
 			>
 				<option value="todas">Todas las áreas</option>
 				{areas.map((a) => (
@@ -357,7 +359,7 @@ function FiltroArea({
 						{a}
 					</option>
 				))}
-			</select>
+			</Desplegable>
 		</div>
 	);
 }
@@ -380,11 +382,12 @@ function FiltroProyecto({
 			>
 				Proyecto
 			</label>
-			<select
+			<Desplegable
 				id={id}
 				value={actual}
 				onChange={(e) => onCambiar(e.target.value)}
-				className="h-9 min-w-0 flex-1 cursor-pointer rounded-full border border-efe-linea bg-white px-3.5 text-base font-medium text-efe-marino sm:text-sm lg:flex-none"
+				contenedor="flex-1 lg:flex-none"
+				className="h-9 rounded-full border border-efe-linea bg-white px-3.5 text-base font-medium text-efe-marino sm:text-sm"
 			>
 				<option value="todos">Todos los proyectos</option>
 				<option value={SIN_PROYECTO}>Sin proyecto</option>
@@ -393,7 +396,7 @@ function FiltroProyecto({
 						{p}
 					</option>
 				))}
-			</select>
+			</Desplegable>
 		</div>
 	);
 }

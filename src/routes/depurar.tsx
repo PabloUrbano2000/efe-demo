@@ -7,6 +7,7 @@ import {
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Desplegable } from "#/components/ticketera/Desplegable";
 import { Encabezado } from "#/components/ticketera/Encabezado";
 import { EnlaceSolicitud } from "#/components/ticketera/EnlaceSolicitud";
 import { guardarAutor, useFirma } from "#/lib/firma";
@@ -316,7 +317,7 @@ function FilaRevision({
 					<label htmlFor={id} className="sr-only">
 						Qué pasó con {f.area} en la solicitud {f.codigo}
 					</label>
-					<select
+					<Desplegable
 						id={id}
 						value={destino}
 						onChange={(e) => {
@@ -325,7 +326,8 @@ function FilaRevision({
 						}}
 						aria-invalid={error}
 						aria-describedby={error ? `${id}-error` : undefined}
-						className="h-10 min-w-0 flex-1 cursor-pointer rounded-md border border-efe-linea bg-white px-2.5 text-base text-efe-marino aria-invalid:border-destructive sm:text-sm"
+						contenedor="flex-1"
+						className="h-10 rounded-md border border-efe-linea bg-white px-2.5 text-base text-efe-marino aria-invalid:border-destructive sm:text-sm"
 					>
 						<option value="">¿Qué pasó?</option>
 						{OPCIONES.map((o) => (
@@ -333,7 +335,7 @@ function FilaRevision({
 								{o.etiqueta}
 							</option>
 						))}
-					</select>
+					</Desplegable>
 					<button
 						type="submit"
 						// aria-disabled y no disabled: el botón conserva el foco mientras guarda.

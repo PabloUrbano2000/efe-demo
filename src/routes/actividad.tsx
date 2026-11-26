@@ -4,6 +4,7 @@ import {
 	useRouterState,
 } from "@tanstack/react-router";
 import { useId } from "react";
+import { Desplegable } from "#/components/ticketera/Desplegable";
 import { Encabezado } from "#/components/ticketera/Encabezado";
 import { EnlaceSolicitud } from "#/components/ticketera/EnlaceSolicitud";
 import { nombreAmbito, plural } from "#/lib/periodos";
@@ -232,7 +233,7 @@ function Controles({ actividad: a }: { actividad: Actividad }) {
 					>
 						Área
 					</label>
-					<select
+					<Desplegable
 						id={ids.area}
 						value={a.area}
 						onChange={(e) => ir({ area: e.target.value })}
@@ -244,7 +245,7 @@ function Controles({ actividad: a }: { actividad: Actividad }) {
 								{x}
 							</option>
 						))}
-					</select>
+					</Desplegable>
 				</div>
 			</div>
 		</div>
