@@ -85,66 +85,85 @@ function Ficha() {
 							</button>
 						</div>
 					</div>
-					<dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:flex sm:flex-wrap">
-						<div>
-							<dt className="text-white/70">Solicitante</dt>
-							<dd className="font-medium">{ticket.usuario}</dd>
-						</div>
-						<div>
-							<dt className="text-white/70">Ingreso</dt>
-							<dd className="cifras font-medium">
-								{formatearFecha(ticket.fechaIngreso)}
-							</dd>
-						</div>
-						<div>
-							<dt className="text-white/70">Proyecto</dt>
-							<dd className="font-medium">
-								{ticket.proyecto ?? "Sin proyecto"}
-							</dd>
-						</div>
-						<div>
-							<dt className="text-white/70">Dirigido a</dt>
-							<dd className="font-medium">
-								{ticket.frentes.length > 0
-									? ticket.frentes.map((f) => f.area).join(", ")
-									: "Sin área asignada"}
-							</dd>
-						</div>
-						<div>
-							<dt className="text-white/70">Estado</dt>
-							<dd className="inline-flex items-center gap-1.5 font-medium">
-								<PuntoEstado estado={ticket.estado} />
-								{ticket.frentes.length === 0
-									? "Sin área asignada"
-									: ticket.estado === "en-curso"
-										? `En curso en ${enCurso.length} de ${ticket.frentes.length} ${ticket.frentes.length === 1 ? "área" : "áreas"}`
-										: ETIQUETA_ESTADO[ticket.estado]}
-							</dd>
-						</div>
-					</dl>
+					<p className="mt-4 inline-flex items-center gap-2 text-sm font-medium">
+						<PuntoEstado estado={ticket.estado} />
+						{ticket.frentes.length === 0
+							? "Sin área asignada"
+							: ticket.estado === "en-curso"
+								? `En curso en ${enCurso.length} de ${ticket.frentes.length} ${ticket.frentes.length === 1 ? "área" : "áreas"}`
+								: ETIQUETA_ESTADO[ticket.estado]}
+					</p>
 				</div>
 			</header>
 
 			<main
 				id="contenido"
 				tabIndex={-1}
-				className="mx-auto max-w-6xl space-y-10 px-4 pt-6 pb-16 outline-none sm:px-6"
+				className="mx-auto grid max-w-6xl gap-8 px-4 pt-6 pb-16 outline-none sm:px-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-10 lg:gap-y-6"
 			>
-				{ticket.nota && (
-					<section aria-labelledby="t-nota" className="max-w-[68ch]">
+				{/* Móvil: datos, avance y eliminar. Escritorio: avance a la izquierda; datos y eliminar a la derecha. */}
+				<aside className="lg:col-start-2 lg:row-start-1">
+					<section
+						aria-labelledby="t-datos"
+						className="rounded-lg border border-efe-linea bg-white p-5"
+					>
 						<h2
-							id="t-nota"
-							className="mb-1.5 text-lg font-semibold text-efe-marino"
+							id="t-datos"
+							className="mb-4 text-base font-semibold text-efe-marino"
 						>
-							Nota general
+							Datos del requerimiento
 						</h2>
-						<p className="leading-relaxed whitespace-pre-line text-efe-marino">
-							{ticket.nota}
-						</p>
+						<dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
+							<Dato etiqueta="Código">
+								<span className="cifras">{ticket.codigo}</span>
+							</Dato>
+							<Dato etiqueta="Solicitante">{ticket.usuario}</Dato>
+							<Dato etiqueta="Ingreso">
+								<span className="cifras">
+									{formatearFecha(ticket.fechaIngreso)}
+								</span>
+							</Dato>
+							<Dato etiqueta="Proyecto">
+								{ticket.proyecto ?? (
+									<span className="text-efe-tinta-suave">Sin proyecto</span>
+								)}
+							</Dato>
+							<Dato etiqueta="Dirigido a">
+								{ticket.frentes.length > 0 ? (
+									<ul className="space-y-1">
+										{ticket.frentes.map((fr) => (
+											<li key={fr.area} className="flex items-center gap-1.5">
+												<PuntoEstado estado={fr.estado} />
+												{fr.area}
+											</li>
+										))}
+									</ul>
+								) : (
+									<span className="text-efe-tinta-suave">
+										Sin área asignada
+									</span>
+								)}
+							</Dato>
+						</dl>
+						<div className="mt-4 border-t border-efe-linea pt-4">
+							<h3 className="mb-1 text-sm text-efe-tinta-suave">
+								Nota general
+							</h3>
+							{ticket.nota ? (
+								<p className="text-sm leading-relaxed whitespace-pre-line text-efe-marino">
+									{ticket.nota}
+								</p>
+							) : (
+								<p className="text-sm text-efe-tinta-suave italic">Sin nota.</p>
+							)}
+						</div>
 					</section>
-				)}
+				</aside>
 
-				<section aria-labelledby="t-areas">
+				<section
+					aria-labelledby="t-areas"
+					className="lg:col-start-1 lg:row-span-2 lg:row-start-1"
+				>
 					<h2
 						id="t-areas"
 						className="mb-3 text-lg font-semibold text-efe-marino"
@@ -152,11 +171,11 @@ function Ficha() {
 						Avance por área
 					</h2>
 					{ticket.frentes.length === 0 && (
-						<p className="text-sm text-efe-tinta-suave">
+						<p className="rounded-lg border border-dashed border-efe-linea bg-white p-5 text-sm text-efe-tinta-suave">
 							Aún no tiene áreas asignadas. Súmalas con «Editar datos».
 						</p>
 					)}
-					<ul className="grid gap-3 lg:grid-cols-2">
+					<ul className="grid gap-3">
 						{ticket.frentes.map((fr) => (
 							<DetalleFrente
 								key={fr.area}
@@ -177,10 +196,9 @@ function Ficha() {
 						))}
 					</ul>
 				</section>
-
 				<section
 					aria-labelledby="t-eliminar"
-					className="max-w-3xl border-t border-efe-linea pt-6"
+					className="border-t border-efe-linea pt-6 lg:col-start-2 lg:row-start-2 lg:border-0 lg:px-1 lg:pt-0"
 				>
 					<h2 id="t-eliminar" className="sr-only">
 						Eliminar solicitud
@@ -239,5 +257,20 @@ function NoEncontrada() {
 				</Link>
 			</main>
 		</div>
+	);
+}
+
+function Dato({
+	etiqueta,
+	children,
+}: {
+	etiqueta: string;
+	children: React.ReactNode;
+}) {
+	return (
+		<>
+			<dt className="text-efe-tinta-suave">{etiqueta}</dt>
+			<dd className="font-medium text-efe-marino">{children}</dd>
+		</>
 	);
 }
