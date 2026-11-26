@@ -212,7 +212,8 @@ async function analizar(
 						`un área ${ETIQUETA_ESTADO[estado]} no puede estar en producción`,
 					);
 			} else if (estado === "en-curso" && !etapa)
-				problemas.push("falta la Etapa (el área sigue en curso)");
+				// Sin etapa, un área en curso entra en cola.
+				etapa = "en-cola";
 		}
 
 		const textoPrd = valor("fecha PRD");

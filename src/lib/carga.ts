@@ -64,7 +64,7 @@ export const COLUMNAS = [
 	{
 		nombre: "Etapa",
 		obligatoria: false,
-		ayuda: `${ETAPAS.map((e) => ETIQUETA_ETAPA[e]).join(", ")}. Obligatoria si el área sigue en curso.`,
+		ayuda: `${ETAPAS.map((e) => ETIQUETA_ETAPA[e]).join(", ")}. Si va vacía y el área sigue en curso, entra «En cola».`,
 	},
 ] as const;
 
