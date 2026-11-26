@@ -24,8 +24,17 @@ export function nombrePeriodo(desde: string, hasta: string) {
 		: `${nombreMes(desde)} a ${nombreMes(hasta)}`;
 }
 
-export function nombreAmbito(area: string) {
-	return area === "todas" ? "todas las áreas" : `el área ${area}`;
+export function nombreAmbito(area: string, proyecto = "todos") {
+	const base = area === "todas" ? "todas las áreas" : `el área ${area}`;
+	if (proyecto === "todos") return base;
+	return proyecto === "ninguno"
+		? `${base}, sin proyecto`
+		: `${base}, proyecto ${proyecto}`;
+}
+
+export function nombreProyecto(proyecto: string) {
+	if (proyecto === "todos") return "Todos los proyectos";
+	return proyecto === "ninguno" ? "Sin proyecto" : proyecto;
 }
 
 export function plural(n: number, uno: string, varios: string) {
@@ -36,8 +45,8 @@ type DatosSintesis = {
 	desde: string;
 	hasta: string;
 	area: string;
+	proyecto: string;
 	solicitudes: number;
-	totalVencidos: number;
 	totales: {
 		total: number;
 		enCurso: number;
@@ -51,20 +60,16 @@ type DatosSintesis = {
 // La frase que abre el resumen; la leen el gerente, el Excel y un asistente.
 export function textoSintesis(r: DatosSintesis) {
 	const periodo = nombrePeriodo(r.desde, r.hasta);
-	const ambito = nombreAmbito(r.area);
+	const ambito = nombreAmbito(r.area, r.proyecto);
 	const t = r.totales;
 	if (r.solicitudes === 0)
-		return `No ingresaron solicitudes de ${periodo} en ${ambito}. Amplía el período o elige otra área.`;
-	const vencidos =
-		r.totalVencidos > 0
-			? ` Hay ${plural(r.totalVencidos, "pase", "pases")} en curso con la fecha tentativa vencida.`
-			: "";
+		return `No ingresaron solicitudes de ${periodo} en ${ambito}. Amplía el período o cambia el área o el proyecto.`;
 	return (
 		`De ${periodo} ingresaron ${plural(r.solicitudes, "solicitud", "solicitudes")} en ${ambito}, ` +
 		`que suman ${plural(t.total, "frente", "frentes")} de área. ` +
 		`${plural(t.enCurso, "sigue", "siguen")} en curso (${numero.format(t.conteo["sin-etapa"])} sin etapa registrada), ` +
 		`${numero.format(t.conteo.produccion)} llegaron a producción, ` +
 		`${numero.format(t.conteo["no-prd"])} se cerraron sin pase y ` +
-		`${numero.format(t.conteo.desestimado)} se desestimaron.${vencidos}`
+		`${numero.format(t.conteo.desestimado)} se desestimaron.`
 	);
 }

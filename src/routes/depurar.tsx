@@ -40,7 +40,7 @@ const OPCIONES: { valor: Destino; etiqueta: string }[] = [
 	{ valor: "en-cola", etiqueta: `Sigue: ${ETIQUETA_ETAPA["en-cola"]}` },
 	{ valor: "desarrollo", etiqueta: `Sigue: ${ETIQUETA_ETAPA.desarrollo}` },
 	{ valor: "pruebas", etiqueta: `Sigue: ${ETIQUETA_ETAPA.pruebas}` },
-	{ valor: "conformidad", etiqueta: `Sigue: ${ETIQUETA_ETAPA.conformidad}` },
+	{ valor: "terminado", etiqueta: `Sigue: ${ETIQUETA_ETAPA.terminado}` },
 	{ valor: "produccion", etiqueta: "Ya está en producción" },
 	{ valor: "no-prd", etiqueta: "Se atendió sin pase" },
 	{ valor: "desestimado", etiqueta: "Se desestimó" },

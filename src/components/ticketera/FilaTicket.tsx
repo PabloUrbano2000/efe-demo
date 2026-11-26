@@ -5,7 +5,6 @@ import {
 	ETIQUETA_ESTADO,
 	type Frente,
 	formatearFecha,
-	type Pase,
 	type Ticket,
 } from "#/lib/tickets";
 import { cn } from "#/lib/utils";
@@ -44,9 +43,15 @@ export function FilaTicket({ ticket }: { ticket: Ticket }) {
 				</span>
 
 				<span className="c-are flex flex-wrap gap-1.5">
-					{ticket.frentes.map((fr) => (
-						<AreaConEstado key={fr.area} area={fr.area} estado={fr.estado} />
-					))}
+					{ticket.frentes.length === 0 ? (
+						<span className="text-sm text-efe-tinta-suave italic">
+							Sin área asignada
+						</span>
+					) : (
+						ticket.frentes.map((fr) => (
+							<AreaConEstado key={fr.area} area={fr.area} estado={fr.estado} />
+						))
+					)}
 				</span>
 
 				<span className="c-usu flex items-center justify-end gap-2 self-center text-right text-sm text-efe-tinta-suave lg:justify-start lg:text-left">
@@ -82,6 +87,12 @@ export function FilaTicket({ ticket }: { ticket: Ticket }) {
 								</p>
 							)}
 						</div>
+					)}
+					{ticket.frentes.length === 0 && (
+						<p className="text-sm text-efe-tinta-suave">
+							Aún no tiene áreas asignadas. Súmalas desde «Editar datos» en la
+							ficha completa.
+						</p>
 					)}
 					<ul className="grid gap-3 lg:grid-cols-2">
 						{ticket.frentes.map((fr) => (
@@ -124,7 +135,7 @@ export function FilaTicket({ ticket }: { ticket: Ticket }) {
 export const claseBotonGestion =
 	"mt-3 inline-flex h-9 items-center gap-1.5 rounded-full border border-efe-azul px-4 text-sm font-semibold text-efe-azul hover:bg-efe-azul-claro hover:text-efe-azul-hondo";
 
-// Bloque de un área: estado, etapas, pases y (opcional) su bitácora.
+// Bloque de un área: estado, etapas y (opcional) su bitácora.
 export function DetalleFrente({
 	frente,
 	accion,
@@ -150,24 +161,8 @@ export function DetalleFrente({
 
 			{accion}
 
-			<section className="mt-4 border-t border-efe-linea pt-3">
-				<h4 className="text-sm font-medium text-efe-tinta-suave">
-					{frente.pases.length > 1 ? "Pases a producción" : "Pase a producción"}
-				</h4>
-				{frente.pases.length === 0 ? (
-					<p className="mt-1 text-sm text-efe-marino">Sin fecha registrada</p>
-				) : (
-					<ul className="mt-1 space-y-1">
-						{frente.pases.map((p, i) => (
-							// biome-ignore lint/suspicious/noArrayIndexKey: los pases no tienen id hasta pasar a la base de datos
-							<FilaPase key={i} pase={p} />
-						))}
-					</ul>
-				)}
-			</section>
-
 			{conBitacora && frente.novedades.length > 0 && (
-				<section className="mt-3 border-t border-efe-linea pt-3">
+				<section className="mt-4 border-t border-efe-linea pt-3">
 					<h4 className="text-sm font-medium text-efe-tinta-suave">Bitácora</h4>
 					<ol className="mt-1.5 space-y-2.5">
 						{[...frente.novedades].reverse().map((n, i) => (
@@ -188,23 +183,6 @@ export function DetalleFrente({
 					</ol>
 				</section>
 			)}
-		</li>
-	);
-}
-
-function FilaPase({ pase }: { pase: Pase }) {
-	const fecha = pase.fechaReal ?? pase.fechaTentativa;
-	return (
-		<li className="flex flex-wrap items-baseline gap-x-2 text-sm">
-			{pase.nombre && (
-				<span className="font-medium text-efe-marino">{pase.nombre}:</span>
-			)}
-			<span className="cifras text-efe-marino">{formatearFecha(fecha)}</span>
-			<span className="text-efe-tinta-suave">
-				{fecha && (pase.fechaReal ? "instalado" : "tentativo")}
-				{pase.reprogramaciones > 0 &&
-					`, reprogramado ${pase.reprogramaciones === 1 ? "1 vez" : `${pase.reprogramaciones} veces`}`}
-			</span>
 		</li>
 	);
 }

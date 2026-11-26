@@ -24,7 +24,7 @@ export const ETAPAS = [
 	"en-cola",
 	"desarrollo",
 	"pruebas",
-	"conformidad",
+	"terminado",
 	"produccion",
 ] as const;
 
@@ -34,17 +34,8 @@ export const ETIQUETA_ETAPA: Record<Etapa, string> = {
 	"en-cola": "En cola",
 	desarrollo: "En desarrollo",
 	pruebas: "Pruebas de usuario",
-	conformidad: "Conformidad",
+	terminado: "Terminado",
 	produccion: "En producción",
-};
-
-// Un pase a producción de un frente. Un área puede tener varios
-// (Fase 1 y Fase 2, parte Online y parte Batch).
-export type Pase = {
-	nombre: string | null;
-	fechaTentativa: string | null;
-	fechaReal: string | null;
-	reprogramaciones: number;
 };
 
 // Una novedad de la bitácora: lo que hoy se avisa por correo.
@@ -60,7 +51,6 @@ export type Frente = {
 	estado: Estado;
 	// null: el registro histórico no dice en qué etapa va.
 	etapa: Etapa | null;
-	pases: Pase[];
 	novedades: Novedad[];
 };
 
@@ -77,6 +67,12 @@ export type Ticket = {
 	nota: string;
 	frentes: Frente[];
 };
+
+// Estado resumido: basta un frente en curso para que siga en curso.
+export function estadoGlobal(estados: Estado[]): Estado {
+	const orden: Estado[] = ["en-curso", "atendido", "no-prd", "desestimado"];
+	return orden.find((e) => estados.includes(e)) ?? "en-curso";
+}
 
 const formatoFecha = new Intl.DateTimeFormat("es-PE", {
 	day: "numeric",
@@ -111,7 +107,51 @@ export function idDeTicket(codigo: string, nombre: string) {
 
 // Áreas a las que se dirige un requerimiento (las del CSV, en orden de uso).
 export const AREAS = ["BI", "Desarrollo", "Procesos", "BT"] as const;
-export const PROYECTOS = ["Demanda", "Py. Innovacion"] as const;
+// "Demanda" es la atención regular (sin proyecto); el resto, los proyectos vigentes.
+export const PROYECTOS = [
+	"Demanda",
+	"Mesa Agil",
+	"Py. Aliados",
+	"Py. Gob Modelos",
+	"Py. Innovacion",
+	"Py. Jelou",
+	"Py. ODM Cloud",
+	"Py. Vehicular",
+	"Py. Tarjeta de Credito",
+	"Py. Cubo",
+] as const;
+
+// Filtro de proyecto en la URL: "todos", "ninguno" (sin proyecto) o el nombre.
+export const SIN_PROYECTO = "ninguno";
+
+export function coincideProyecto(
+	t: Pick<Ticket, "proyecto">,
+	proyecto: string,
+) {
+	if (proyecto === "todos") return true;
+	if (proyecto === SIN_PROYECTO) return !t.proyecto;
+	return t.proyecto === proyecto;
+}
+
+// Los proyectos vigentes y, al final, cualquier otro que venga en los datos.
+export function listaProyectos(tickets: Pick<Ticket, "proyecto">[]) {
+	const extra = new Set<string>();
+	for (const t of tickets)
+		if (t.proyecto && !PROYECTOS.includes(t.proyecto as never))
+			extra.add(t.proyecto);
+	return [...PROYECTOS, ...[...extra].sort()];
+}
+
+// Clave para comparar solicitantes sin importar mayúsculas, tildes ni espacios
+// de más. La usan el formulario y el servidor.
+export function claveSolicitante(nombre: string) {
+	return nombre
+		.normalize("NFD")
+		.replace(/[̀-ͯ]/g, "")
+		.replace(/\s+/g, " ")
+		.trim()
+		.toLowerCase();
+}
 
 // Datos para crear un requerimiento; lo validan el formulario y el servidor.
 export const nuevoTicketSchema = z.object({
@@ -128,15 +168,28 @@ export const nuevoTicketSchema = z.object({
 		.max(300, "El nombre admite hasta 300 caracteres."),
 	usuario: z.string().trim().min(2, "Escribe quién lo solicita."),
 	proyecto: z.enum(["", ...PROYECTOS]),
-	areas: z.array(z.enum(AREAS)).min(1, "Elige al menos un área."),
+	// Opcional: una solicitud puede registrarse sin área y sumarla después.
+	areas: z.array(z.enum(AREAS)),
 	nota: z.string().trim().max(2000, "La nota es muy larga."),
 });
 
 export type NuevoTicket = z.infer<typeof nuevoTicketSchema>;
 
+// Edición desde la ficha: todo menos el código. Las áreas admiten las que la
+// solicitud ya tiene aunque no estén en AREAS (el histórico trae "BANTOTAL"),
+// y puede no tener ninguna (las cargadas por CSV pueden llegar sin área).
+export const edicionTicketSchema = nuevoTicketSchema
+	.omit({ codigo: true, areas: true })
+	.extend({
+		id: z.string().min(1),
+		areas: z.array(z.string().min(1)),
+		autor: z.string().trim().min(2, "Escribe tu nombre para firmar el cambio."),
+	});
+
+export type EdicionTicket = z.infer<typeof edicionTicketSchema>;
+
 // Lo que se puede hacer sobre el frente de un área. Cada acción deja su
 // novedad en la bitácora, con autor y fecha.
-const fechaSchema = z.iso.date("Elige una fecha.");
 const textoOpcional = z.string().trim().max(2000, "El texto es muy largo.");
 
 export const DESTINOS = [...ETAPAS, "no-prd", "desestimado"] as const;
@@ -151,22 +204,6 @@ export const accionFrenteSchema = z.object({
 			tipo: z.literal("etapa"),
 			destino: z.enum(DESTINOS),
 			comentario: textoOpcional,
-		}),
-		z.object({
-			tipo: z.literal("pase-nuevo"),
-			nombre: z.string().trim().max(60, "El nombre del pase es muy largo."),
-			fecha: fechaSchema,
-		}),
-		z.object({
-			tipo: z.literal("pase-reprogramar"),
-			indice: z.number().int().min(0),
-			fecha: fechaSchema,
-			motivo: textoOpcional,
-		}),
-		z.object({
-			tipo: z.literal("pase-instalado"),
-			indice: z.number().int().min(0),
-			fecha: fechaSchema,
 		}),
 		z.object({
 			tipo: z.literal("novedad"),

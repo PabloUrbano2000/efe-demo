@@ -3,7 +3,7 @@
 
 import type { Borders, Cell, Fill, Worksheet } from "exceljs";
 import type { Categoria, Detalle, Resumen } from "#/server/resumen";
-import { nombrePeriodo, textoSintesis } from "./periodos";
+import { nombrePeriodo, nombreProyecto, textoSintesis } from "./periodos";
 import {
 	type Estado,
 	ETIQUETA_ESTADO,
@@ -76,7 +76,7 @@ const COLUMNAS: { clave: Categoria; titulo: string }[] = [
 	{ clave: "en-cola", titulo: "En cola" },
 	{ clave: "desarrollo", titulo: "En desarrollo" },
 	{ clave: "pruebas", titulo: "Pruebas de usuario" },
-	{ clave: "conformidad", titulo: "Conformidad" },
+	{ clave: "terminado", titulo: "Terminado" },
 	{ clave: "sin-etapa", titulo: "Etapa sin registrar" },
 	{ clave: "produccion", titulo: "En producción" },
 	{ clave: "no-prd", titulo: "Sin pase" },
@@ -110,6 +110,7 @@ function hojaResumen(ws: Worksheet, r: Resumen) {
 	const meta: [string, string | Date][] = [
 		["Período", nombrePeriodo(r.desde, r.hasta)],
 		["Área", r.area === "todas" ? "Todas las áreas" : r.area],
+		["Proyecto", nombreProyecto(r.proyecto)],
 		["Generado", fecha(hoyEnLima()) as Date],
 	];
 	meta.forEach(([etiqueta, valor], i) => {
@@ -203,14 +204,9 @@ function hojaResumen(ws: Worksheet, r: Resumen) {
 	};
 	n++;
 	const cabMes = ws.getRow(n++);
-	cabMes.values = [
-		"Mes",
-		"Solicitudes ingresadas",
-		"De esas, siguen en curso",
-		"Pases instalados",
-	];
+	cabMes.values = ["Mes", "Solicitudes ingresadas", "De esas, siguen en curso"];
 	encabezado(cabMes);
-	const total = { ingresadas: 0, siguenEnCurso: 0, pasesInstalados: 0 };
+	const total = { ingresadas: 0, siguenEnCurso: 0 };
 	for (const m of [...r.porMes].reverse()) {
 		const fila = ws.getRow(n++);
 		fila.getCell(1).value = fecha(m.mes);
@@ -219,13 +215,11 @@ function hojaResumen(ws: Worksheet, r: Resumen) {
 		fila.getCell(1).font = { name: FUENTE, color: { argb: C.marino } };
 		cifra(fila.getCell(2), m.ingresadas);
 		cifra(fila.getCell(3), m.siguenEnCurso);
-		cifra(fila.getCell(4), m.pasesInstalados);
 		fila.eachCell((c) => {
 			c.border = bordeFino;
 		});
 		total.ingresadas += m.ingresadas;
 		total.siguenEnCurso += m.siguenEnCurso;
-		total.pasesInstalados += m.pasesInstalados;
 	}
 	const filaTotal = ws.getRow(n);
 	filaTotal.getCell(1).value = "Total";
@@ -237,65 +231,12 @@ function hojaResumen(ws: Worksheet, r: Resumen) {
 	filaTotal.getCell(1).fill = relleno(C.niebla);
 	cifra(filaTotal.getCell(2), total.ingresadas, true);
 	cifra(filaTotal.getCell(3), total.siguenEnCurso, true);
-	cifra(filaTotal.getCell(4), total.pasesInstalados, true);
 	filaTotal.eachCell((c) => {
 		c.border = {
 			...bordeFino,
 			top: { style: "medium", color: { argb: C.marino } },
 		};
 	});
-}
-
-function hojaPases(ws: Worksheet, d: Detalle) {
-	ws.columns = [
-		{ header: "Fecha tentativa", width: 15 },
-		{ header: "Situación", width: 12 },
-		{ header: "Código", width: 10 },
-		{ header: "Solicitud", width: 56 },
-		{ header: "Área", width: 13 },
-		{ header: "Pase", width: 18 },
-		{ header: "Reprogramaciones", width: 17 },
-	];
-	encabezado(ws.getRow(1));
-	ws.views = [{ state: "frozen", ySplit: 1 }];
-
-	if (d.pases.length === 0) {
-		ws.getCell("A2").value =
-			"No hay pases pendientes. Se programan desde el avance de cada área.";
-		ws.getCell("A2").font = {
-			name: FUENTE,
-			italic: true,
-			color: { argb: C.tinta },
-		};
-		return;
-	}
-	for (const p of d.pases) {
-		const fila = ws.addRow([
-			fecha(p.fecha),
-			p.vencido ? "Vencido" : "Próximo",
-			p.codigo,
-			p.nombre,
-			p.area,
-			p.pase ?? "",
-			p.reprogramaciones,
-		]);
-		fila.font = { name: FUENTE, color: { argb: C.marino } };
-		fila.alignment = { vertical: "top", wrapText: true };
-		fila.getCell(1).numFmt = FECHA;
-		const situacion = fila.getCell(2);
-		situacion.fill = relleno(p.vencido ? C.rojoClaro : C.azulClaro);
-		situacion.font = {
-			name: FUENTE,
-			bold: true,
-			color: { argb: p.vencido ? C.rojo : C.azulHondo },
-		};
-		if (p.reprogramaciones === 0)
-			fila.getCell(7).font = { name: FUENTE, color: { argb: C.gris } };
-		fila.eachCell((c) => {
-			c.border = bordeFino;
-		});
-	}
-	ws.autoFilter = { from: "A1", to: "G1" };
 }
 
 function hojaDetalle(ws: Worksheet, d: Detalle) {
@@ -309,10 +250,6 @@ function hojaDetalle(ws: Worksheet, d: Detalle) {
 		{ header: "Estado", width: 17 },
 		{ header: "Etapa", width: 19 },
 		{ header: "Días en curso", width: 13 },
-		{ header: "Próximo pase", width: 14 },
-		{ header: "Pases instalados", width: 15 },
-		{ header: "Último pase instalado", width: 16 },
-		{ header: "Reprogramaciones", width: 17 },
 		{ header: "Fecha de la última novedad", width: 16 },
 		{ header: "Última novedad", width: 60 },
 	];
@@ -335,16 +272,12 @@ function hojaDetalle(ws: Worksheet, d: Detalle) {
 					? ETIQUETA_ETAPA[f.etapa]
 					: "Sin registrar",
 			f.diasEnCurso,
-			fecha(f.proximoPase),
-			f.pasesInstalados,
-			fecha(f.ultimoInstalado),
-			f.reprogramaciones,
 			fecha(f.ultimaNovedadFecha),
 			f.ultimaNovedad,
 		]);
 		fila.font = { name: FUENTE, color: { argb: C.marino } };
 		fila.alignment = { vertical: "top", wrapText: true };
-		for (const col of [5, 10, 12, 14]) fila.getCell(col).numFmt = FECHA;
+		for (const col of [5, 10]) fila.getCell(col).numFmt = FECHA;
 		fila.getCell(1).font = {
 			name: FUENTE,
 			bold: true,
@@ -367,13 +300,17 @@ function hojaDetalle(ws: Worksheet, d: Detalle) {
 			c.border = bordeFino;
 		});
 	}
-	ws.autoFilter = { from: "A1", to: "O1" };
+	ws.autoFilter = { from: "A1", to: "K1" };
 }
 
-export function nombreArchivo(r: Pick<Resumen, "desde" | "hasta" | "area">) {
+export function nombreArchivo(
+	r: Pick<Resumen, "desde" | "hasta" | "area" | "proyecto">,
+) {
 	const area =
 		r.area === "todas" ? "todas-las-areas" : r.area.replace(/\W+/g, "-");
-	return `ticketera-resumen_${r.desde}_${r.hasta}_${area}.xlsx`;
+	const proyecto =
+		r.proyecto === "todos" ? "" : `_${r.proyecto.replace(/\W+/g, "-")}`;
+	return `ticketera-resumen_${r.desde}_${r.hasta}_${area}${proyecto}.xlsx`;
 }
 
 export async function descargarExcel(r: Resumen, d: Detalle) {
@@ -391,12 +328,6 @@ export async function descargarExcel(r: Resumen, d: Detalle) {
 			properties: { tabColor: { argb: C.marino } },
 		}),
 		r,
-	);
-	hojaPases(
-		wb.addWorksheet("Pases pendientes", {
-			properties: { tabColor: { argb: C.azul } },
-		}),
-		d,
 	);
 	hojaDetalle(
 		wb.addWorksheet("Detalle", { properties: { tabColor: { argb: C.punto } } }),

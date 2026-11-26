@@ -2,11 +2,13 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Link2, SquarePen } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { EliminarSolicitud } from "#/components/ticketera/EliminarSolicitud";
 import { Encabezado } from "#/components/ticketera/Encabezado";
 import {
 	claseBotonGestion,
 	DetalleFrente,
 } from "#/components/ticketera/FilaTicket";
+import { EditarSolicitud } from "#/components/ticketera/FormularioSolicitud";
 import { GestionarFrente } from "#/components/ticketera/GestionarFrente";
 import { PuntoEstado } from "#/components/ticketera/PuntoEstado";
 import { ETIQUETA_ESTADO, formatearFecha, type Ticket } from "#/lib/tickets";
@@ -100,14 +102,17 @@ function Ficha() {
 								{ticket.nombre}
 							</h1>
 						</div>
-						<button
-							type="button"
-							onClick={copiarEnlace}
-							className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 self-start rounded-full bg-white pr-4 pl-3.5 text-sm font-semibold text-efe-marino hover:bg-efe-azul-claro focus-visible:outline-white"
-						>
-							<Link2 aria-hidden className="size-4" />
-							Copiar enlace
-						</button>
+						<div className="flex shrink-0 flex-wrap gap-2 self-start">
+							<EditarSolicitud ticket={ticket} />
+							<button
+								type="button"
+								onClick={copiarEnlace}
+								className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-white pr-4 pl-3.5 text-sm font-semibold text-efe-marino hover:bg-efe-azul-claro focus-visible:outline-white"
+							>
+								<Link2 aria-hidden className="size-4" />
+								Copiar enlace
+							</button>
+						</div>
 					</div>
 					<dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:flex sm:flex-wrap">
 						<div>
@@ -130,9 +135,11 @@ function Ficha() {
 							<dt className="text-white/70">Estado</dt>
 							<dd className="inline-flex items-center gap-1.5 font-medium">
 								<PuntoEstado estado={ticket.estado} />
-								{ticket.estado === "en-curso"
-									? `En curso en ${enCurso.length} de ${ticket.frentes.length} ${ticket.frentes.length === 1 ? "área" : "áreas"}`
-									: ETIQUETA_ESTADO[ticket.estado]}
+								{ticket.frentes.length === 0
+									? "Sin área asignada"
+									: ticket.estado === "en-curso"
+										? `En curso en ${enCurso.length} de ${ticket.frentes.length} ${ticket.frentes.length === 1 ? "área" : "áreas"}`
+										: ETIQUETA_ESTADO[ticket.estado]}
 							</dd>
 						</div>
 					</dl>
@@ -157,6 +164,11 @@ function Ficha() {
 					>
 						Avance por área
 					</h2>
+					{ticket.frentes.length === 0 && (
+						<p className="text-sm text-efe-tinta-suave">
+							Aún no tiene áreas asignadas. Súmalas con «Editar datos».
+						</p>
+					)}
 					<ul className="grid gap-3 lg:grid-cols-2">
 						{ticket.frentes.map((fr) => (
 							<DetalleFrente
@@ -188,8 +200,9 @@ function Ficha() {
 						Historial
 					</h2>
 					<p className="mb-4 text-sm text-efe-tinta-suave">
-						Lo anotado en la bitácora de cada área, de lo más reciente a lo más
-						antiguo.
+						{entradas.length === 0
+							? "Todavía no hay anotaciones: la bitácora es de cada área y esta solicitud aún no tiene ninguna."
+							: "Lo anotado en la bitácora de cada área, de lo más reciente a lo más antiguo."}
 					</p>
 					<ol className="space-y-5 border-l-2 border-efe-linea pl-5">
 						{entradas.map((e, i) => (
@@ -224,6 +237,19 @@ function Ficha() {
 							</li>
 						))}
 					</ol>
+				</section>
+
+				<section
+					aria-labelledby="t-eliminar"
+					className="max-w-3xl border-t border-efe-linea pt-6"
+				>
+					<h2 id="t-eliminar" className="sr-only">
+						Eliminar solicitud
+					</h2>
+					<p className="mb-3 text-sm text-efe-tinta-suave">
+						Borra la solicitud con todas sus áreas y su bitácora.
+					</p>
+					<EliminarSolicitud ticket={ticket} />
 				</section>
 			</main>
 

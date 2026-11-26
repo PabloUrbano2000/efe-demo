@@ -1,10 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { conDb } from "#/db";
 import {
 	AREAS,
+	coincideProyecto,
 	type Etapa,
 	type Frente,
 	hoyEnLima,
+	listaProyectos,
 	type Ticket,
 } from "#/lib/tickets";
 import { obtenerTickets } from "./tickets-data";
@@ -20,6 +23,7 @@ export const resumenSchema = z.object({
 	desde: mesSchema,
 	hasta: mesSchema,
 	area: z.string().default("todas").catch("todas"),
+	proyecto: z.string().default("todos").catch("todos"),
 });
 
 export type FiltrosResumen = z.infer<typeof resumenSchema>;
@@ -29,7 +33,7 @@ export const CATEGORIAS = [
 	"en-cola",
 	"desarrollo",
 	"pruebas",
-	"conformidad",
+	"terminado",
 	"sin-etapa",
 	"produccion",
 	"no-prd",
@@ -48,17 +52,6 @@ export type FilaMes = {
 	mes: string;
 	ingresadas: number;
 	siguenEnCurso: number;
-	pasesInstalados: number;
-};
-
-export type FilaPase = {
-	ticketId: string;
-	codigo: string;
-	nombre: string;
-	area: string;
-	pase: string | null;
-	fecha: string;
-	reprogramaciones: number;
 };
 
 export type FilaAntigua = {
@@ -76,6 +69,8 @@ export type Resumen = {
 	hasta: string;
 	area: string;
 	areas: string[];
+	proyecto: string;
+	proyectos: string[];
 	hoy: string;
 	// Mes más antiguo con datos, para ofrecer el rango de meses.
 	primerMes: string;
@@ -83,9 +78,6 @@ export type Resumen = {
 	porArea: FilaArea[];
 	totales: FilaArea;
 	porMes: FilaMes[];
-	proximos: FilaPase[];
-	vencidos: FilaPase[];
-	totalVencidos: number;
 	antiguas: FilaAntigua[];
 	totalEnCurso: number;
 };
@@ -139,9 +131,11 @@ function dias(desde: string, hasta: string) {
 	);
 }
 
-// Resuelve el período (por defecto, los últimos 12 meses) y el filtro de área.
-function alcance(data: FiltrosResumen) {
-	const { tickets, areas } = obtenerTickets();
+// Resuelve el período (por defecto, los últimos 12 meses) y los filtros de
+// área y proyecto.
+async function alcance(data: FiltrosResumen) {
+	const { tickets: todos, areas } = await conDb(obtenerTickets);
+	const tickets = todos.filter((t) => coincideProyecto(t, data.proyecto));
 	const hoy = hoyEnLima();
 	const mesActual = hoy.slice(0, 7);
 	let hasta = data.hasta ?? mesActual;
@@ -152,19 +146,36 @@ function alcance(data: FiltrosResumen) {
 	const frentesDe = (t: Ticket) =>
 		conArea ? t.frentes.filter((fr) => fr.area === data.area) : t.frentes;
 
-	// Solicitudes que ingresaron en el período y tocan el área elegida.
+	// Solicitudes que ingresaron en el período y tocan el área elegida (con
+	// todas las áreas cuentan también las que aún no tienen ninguna).
 	const enPeriodo = tickets.filter((t) => {
 		const mes = t.fechaIngreso?.slice(0, 7);
-		return mes && mes >= desde && mes <= hasta && frentesDe(t).length > 0;
+		return (
+			mes &&
+			mes >= desde &&
+			mes <= hasta &&
+			(!conArea || frentesDe(t).length > 0)
+		);
 	});
 
-	return { tickets, areas, hoy, mesActual, desde, hasta, frentesDe, enPeriodo };
+	return {
+		todos,
+		tickets,
+		areas,
+		hoy,
+		mesActual,
+		desde,
+		hasta,
+		frentesDe,
+		enPeriodo,
+	};
 }
 
 export const resumenTickets = createServerFn({ method: "GET" })
 	.validator(resumenSchema)
 	.handler(async ({ data }): Promise<Resumen> => {
 		const {
+			todos,
 			tickets,
 			areas,
 			hoy,
@@ -173,7 +184,7 @@ export const resumenTickets = createServerFn({ method: "GET" })
 			hasta,
 			frentesDe,
 			enPeriodo,
-		} = alcance(data);
+		} = await alcance(data);
 
 		const filas = new Map<string, FilaArea>();
 		const totales = filaVacia("Total");
@@ -194,7 +205,6 @@ export const resumenTickets = createServerFn({ method: "GET" })
 			mes,
 			ingresadas: 0,
 			siguenEnCurso: 0,
-			pasesInstalados: 0,
 		}));
 		const indiceMes = new Map(porMes.map((f) => [f.mes, f]));
 		for (const t of enPeriodo) {
@@ -205,31 +215,10 @@ export const resumenTickets = createServerFn({ method: "GET" })
 				fila.siguenEnCurso++;
 		}
 
-		// Pases e inactividad: se miran sobre todas las solicitudes, no solo las del período.
-		const proximos: FilaPase[] = [];
-		const vencidos: FilaPase[] = [];
+		// Las más antiguas en curso: sobre todas las solicitudes, no solo las del período.
 		const antiguas: FilaAntigua[] = [];
 		for (const t of tickets)
 			for (const fr of frentesDe(t)) {
-				for (const p of fr.pases) {
-					const instalado = p.fechaReal?.slice(0, 7);
-					if (instalado) {
-						const fila = indiceMes.get(instalado);
-						if (fila) fila.pasesInstalados++;
-						continue;
-					}
-					if (!p.fechaTentativa || fr.estado !== "en-curso") continue;
-					const fila: FilaPase = {
-						ticketId: t.id,
-						codigo: t.codigo,
-						nombre: t.nombre,
-						area: fr.area,
-						pase: p.nombre,
-						fecha: p.fechaTentativa,
-						reprogramaciones: p.reprogramaciones,
-					};
-					(p.fechaTentativa >= hoy ? proximos : vencidos).push(fila);
-				}
 				if (fr.estado === "en-curso" && t.fechaIngreso)
 					antiguas.push({
 						ticketId: t.id,
@@ -242,8 +231,6 @@ export const resumenTickets = createServerFn({ method: "GET" })
 					});
 			}
 
-		proximos.sort((a, b) => a.fecha.localeCompare(b.fecha));
-		vencidos.sort((a, b) => b.fecha.localeCompare(a.fecha));
 		antiguas.sort((a, b) => b.dias - a.dias);
 
 		return {
@@ -251,8 +238,10 @@ export const resumenTickets = createServerFn({ method: "GET" })
 			hasta,
 			area: data.area,
 			areas,
+			proyecto: data.proyecto,
+			proyectos: listaProyectos(todos),
 			hoy,
-			primerMes: tickets.reduce(
+			primerMes: todos.reduce(
 				(min, t) =>
 					t.fechaIngreso && t.fechaIngreso.slice(0, 7) < min
 						? t.fechaIngreso.slice(0, 7)
@@ -263,9 +252,6 @@ export const resumenTickets = createServerFn({ method: "GET" })
 			porArea,
 			totales,
 			porMes,
-			proximos: proximos.slice(0, 15),
-			vencidos: vencidos.slice(0, 10),
-			totalVencidos: vencidos.length,
 			antiguas: antiguas.slice(0, 10),
 			totalEnCurso: antiguas.length,
 		};
@@ -281,36 +267,20 @@ export type FilaDetalle = {
 	estado: Frente["estado"];
 	etapa: Etapa | null;
 	diasEnCurso: number | null;
-	proximoPase: string | null;
-	pasesInstalados: number;
-	ultimoInstalado: string | null;
-	reprogramaciones: number;
 	ultimaNovedadFecha: string | null;
 	ultimaNovedad: string;
 };
 
-export type Detalle = {
-	frentes: FilaDetalle[];
-	// Todos los pases pendientes (sin el tope de la página).
-	pases: (FilaPase & { vencido: boolean })[];
-};
+export type Detalle = { frentes: FilaDetalle[] };
 
 // Detalle completo del período para exportar: una fila por solicitud y área.
 export const detalleResumen = createServerFn({ method: "GET" })
 	.validator(resumenSchema)
 	.handler(async ({ data }): Promise<Detalle> => {
-		const { tickets, hoy, frentesDe, enPeriodo } = alcance(data);
+		const { hoy, frentesDe, enPeriodo } = await alcance(data);
 
 		const frentes = enPeriodo.flatMap((t) =>
 			frentesDe(t).map((fr): FilaDetalle => {
-				const pendientes = fr.pases
-					.filter((p) => !p.fechaReal && p.fechaTentativa)
-					.map((p) => p.fechaTentativa as string)
-					.sort();
-				const instalados = fr.pases
-					.filter((p) => p.fechaReal)
-					.map((p) => p.fechaReal as string)
-					.sort();
 				const ultima = fr.novedades.at(-1);
 				return {
 					codigo: t.codigo,
@@ -325,38 +295,11 @@ export const detalleResumen = createServerFn({ method: "GET" })
 						fr.estado === "en-curso" && t.fechaIngreso
 							? dias(t.fechaIngreso, hoy)
 							: null,
-					proximoPase:
-						pendientes.find((f) => f >= hoy) ?? pendientes.at(-1) ?? null,
-					pasesInstalados: instalados.length,
-					ultimoInstalado: instalados.at(-1) ?? null,
-					reprogramaciones: fr.pases.reduce(
-						(n, p) => n + p.reprogramaciones,
-						0,
-					),
 					ultimaNovedadFecha: ultima?.fecha ?? null,
 					ultimaNovedad: ultima?.texto ?? (t.nota || ""),
 				};
 			}),
 		);
 
-		const pases: Detalle["pases"] = [];
-		for (const t of tickets)
-			for (const fr of frentesDe(t))
-				for (const p of fr.pases) {
-					if (p.fechaReal || !p.fechaTentativa || fr.estado !== "en-curso")
-						continue;
-					pases.push({
-						ticketId: t.id,
-						codigo: t.codigo,
-						nombre: t.nombre,
-						area: fr.area,
-						pase: p.nombre,
-						fecha: p.fechaTentativa,
-						reprogramaciones: p.reprogramaciones,
-						vencido: p.fechaTentativa < hoy,
-					});
-				}
-		pases.sort((a, b) => a.fecha.localeCompare(b.fecha));
-
-		return { frentes, pases };
+		return { frentes };
 	});

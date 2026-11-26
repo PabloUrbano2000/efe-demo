@@ -1,7 +1,8 @@
-// Datos de las vistas de actividad, calendario y depuración.
+// Datos de las vistas de actividad y depuración.
 
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { conDb } from "#/db";
 import { hoyEnLima, type Ticket } from "#/lib/tickets";
 import { obtenerTickets } from "./tickets-data";
 
@@ -67,7 +68,7 @@ const TOPE_EVENTOS = 400;
 export const actividadTickets = createServerFn({ method: "GET" })
 	.validator(actividadSchema)
 	.handler(async ({ data }): Promise<Actividad> => {
-		const { tickets, areas } = obtenerTickets();
+		const { tickets, areas } = await conDb(obtenerTickets);
 		const hoy = hoyEnLima();
 		let hasta = data.hasta ?? hoy;
 		let desde = data.desde ?? sumarDias(hasta, -6);
@@ -117,86 +118,6 @@ export const actividadTickets = createServerFn({ method: "GET" })
 		};
 	});
 
-// --- Calendario ---------------------------------------------------------------
-
-export const calendarioSchema = z.object({
-	mes: z
-		.string()
-		.regex(/^\d{4}-(0[1-9]|1[0-2])$/)
-		.optional()
-		.catch(undefined),
-	area: areaUrl,
-});
-export type FiltrosCalendario = z.infer<typeof calendarioSchema>;
-
-export type TipoPase = "instalado" | "tentativo" | "vencido";
-
-export type EventoPase = {
-	fecha: string;
-	tipo: TipoPase;
-	ticketId: string;
-	codigo: string;
-	nombre: string;
-	area: string;
-	pase: string | null;
-	reprogramaciones: number;
-};
-
-export type Calendario = {
-	mes: string;
-	area: string;
-	areas: string[];
-	hoy: string;
-	eventos: EventoPase[];
-	totales: Record<TipoPase, number>;
-};
-
-export const calendarioPases = createServerFn({ method: "GET" })
-	.validator(calendarioSchema)
-	.handler(async ({ data }): Promise<Calendario> => {
-		const { tickets, areas } = obtenerTickets();
-		const hoy = hoyEnLima();
-		const mes = data.mes ?? hoy.slice(0, 7);
-
-		const eventos: EventoPase[] = [];
-		for (const t of tickets)
-			for (const fr of frentesDe(t, data.area))
-				for (const p of fr.pases) {
-					const fecha = p.fechaReal ?? p.fechaTentativa;
-					if (!fecha || fecha.slice(0, 7) !== mes) continue;
-					// Un pase pendiente de un frente ya cerrado no va a ocurrir.
-					if (!p.fechaReal && fr.estado !== "en-curso") continue;
-					eventos.push({
-						fecha,
-						tipo: p.fechaReal
-							? "instalado"
-							: fecha < hoy
-								? "vencido"
-								: "tentativo",
-						ticketId: t.id,
-						codigo: t.codigo,
-						nombre: t.nombre,
-						area: fr.area,
-						pase: p.nombre,
-						reprogramaciones: p.reprogramaciones,
-					});
-				}
-		eventos.sort(
-			(a, b) =>
-				a.fecha.localeCompare(b.fecha) ||
-				a.codigo.localeCompare(b.codigo, "es", { numeric: true }),
-		);
-
-		const totales: Calendario["totales"] = {
-			instalado: 0,
-			tentativo: 0,
-			vencido: 0,
-		};
-		for (const e of eventos) totales[e.tipo]++;
-
-		return { mes, area: data.area, areas, hoy, eventos, totales };
-	});
-
 // --- Depuración ---------------------------------------------------------------
 
 export const depuracionSchema = z.object({
@@ -228,7 +149,7 @@ export type Depuracion = {
 export const depuracionPendiente = createServerFn({ method: "GET" })
 	.validator(depuracionSchema)
 	.handler(async ({ data }): Promise<Depuracion> => {
-		const { tickets } = obtenerTickets();
+		const { tickets } = await conDb(obtenerTickets);
 		const hoy = hoyEnLima();
 		const todas: FilaDepuracion[] = [];
 		for (const t of tickets)

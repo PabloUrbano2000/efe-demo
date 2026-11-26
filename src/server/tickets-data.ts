@@ -1,218 +1,85 @@
-// Fuente temporal: el CSV de demo, empaquetado en el worker.
-// Cuando exista la tabla en Postgres, este módulo se reemplaza por consultas Drizzle.
+// Lectura de solicitudes desde Postgres, armadas como `Ticket` (con sus
+// frentes y bitácora) para que las vistas trabajen igual que antes.
 
-import {
-	type Estado,
-	type Frente,
-	idDeTicket,
-	type Novedad,
-	type Pase,
-	type Ticket,
-} from "#/lib/tickets";
-import csv from "../../ticketera-demo.csv?raw";
+import { asc, eq, inArray } from "drizzle-orm";
+import type { Database } from "#/db";
+import { frentes, novedades, solicitantes, solicitudes } from "#/db/schema";
+import { estadoGlobal, type Frente, type Ticket } from "#/lib/tickets";
 
-// Parser CSV con separador ";" que respeta comillas y saltos de línea dentro de campos.
-function parsearCsv(texto: string, separador = ";"): string[][] {
-	const filas: string[][] = [];
-	let fila: string[] = [];
-	let campo = "";
-	let entreComillas = false;
-	const t = texto.replace(/^﻿/, "");
+async function cargar(db: Database, solicitudId?: number): Promise<Ticket[]> {
+	const filas = await db
+		.select({
+			id: solicitudes.id,
+			clave: solicitudes.clave,
+			codigo: solicitudes.codigo,
+			nombre: solicitudes.nombre,
+			fechaIngreso: solicitudes.fechaIngreso,
+			proyecto: solicitudes.proyecto,
+			nota: solicitudes.nota,
+			usuario: solicitantes.nombre,
+		})
+		.from(solicitudes)
+		.innerJoin(solicitantes, eq(solicitudes.solicitanteId, solicitantes.id))
+		.where(solicitudId ? eq(solicitudes.id, solicitudId) : undefined);
+	if (filas.length === 0) return [];
 
-	for (let i = 0; i < t.length; i++) {
-		const c = t[i];
-		if (entreComillas) {
-			if (c === '"') {
-				if (t[i + 1] === '"') {
-					campo += '"';
-					i++;
-				} else entreComillas = false;
-			} else campo += c;
-		} else if (c === '"' && campo === "") entreComillas = true;
-		else if (c === separador) {
-			fila.push(campo);
-			campo = "";
-		} else if (c === "\n" || c === "\r") {
-			if (c === "\r" && t[i + 1] === "\n") i++;
-			fila.push(campo);
-			filas.push(fila);
-			fila = [];
-			campo = "";
-		} else campo += c;
-	}
-	if (campo !== "" || fila.length) {
-		fila.push(campo);
-		filas.push(fila);
-	}
-	return filas;
-}
+	const filasFrentes = await db
+		.select()
+		.from(frentes)
+		.where(solicitudId ? eq(frentes.solicitudId, solicitudId) : undefined)
+		.orderBy(asc(frentes.id));
+	const idsFrentes = solicitudId ? filasFrentes.map((f) => f.id) : null;
+	const filasNovedades = await db
+		.select()
+		.from(novedades)
+		.where(idsFrentes ? inArray(novedades.frenteId, idsFrentes) : undefined)
+		.orderBy(asc(novedades.id));
 
-// "7/11/2023" (d/m/aaaa) → "2023-11-07"
-function fechaIso(valor: string): string | null {
-	const m = valor.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-	if (!m) return null;
-	return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
-}
-
-function estadoDe(valor: string): Estado {
-	const v = valor.trim().toLowerCase();
-	if (v === "atendido prd") return "atendido";
-	if (v === "atendido no prd") return "no-prd";
-	if (v === "desestimado") return "desestimado";
-	return "en-curso";
-}
-
-// Estado resumido: basta un elemento en curso para que siga en curso.
-export function estadoGlobal(estados: Estado[]): Estado {
-	const orden: Estado[] = ["en-curso", "atendido", "no-prd", "desestimado"];
-	return orden.find((e) => estados.includes(e)) ?? "en-curso";
-}
-
-type Fila = {
-	area: string;
-	estado: Estado;
-	fechaPrd: string | null;
-	comentario: string;
-};
-
-type Borrador = Omit<Ticket, "frentes" | "nota"> & { filas: Fila[] };
-
-// El CSV trae una fila por área y repite el mismo comentario en todas.
-// Aquí cada área pasa a ser un frente con sus propios pases y novedades.
-function armarFrentes(
-	filas: Fila[],
-	ingreso: { fecha: string | null; usuario: string },
-): { nota: string; frentes: Frente[] } {
-	const comentarios = new Set(filas.map((f) => f.comentario));
-	const comun = filas.length > 1 && comentarios.size === 1;
-	const nota = comun ? [...comentarios][0] : "";
-
-	const porArea = new Map<string, Fila[]>();
-	for (const f of filas)
-		porArea.set(f.area, [...(porArea.get(f.area) ?? []), f]);
-
-	const frentes = [...porArea].map(([area, delArea]): Frente => {
-		const estado = estadoGlobal(delArea.map((f) => f.estado));
-		const pases: Pase[] = delArea
-			.map((f) => ({
-				f,
-				fase: f.comentario.match(/^\s*(fase\s*\d+)/i)?.[1] ?? null,
-			}))
-			// Un pase existe si tiene fecha o si la fila nombra su fase.
-			.filter(({ f, fase }) => f.fechaPrd || fase)
-			.map(({ f, fase }) => ({
-				nombre: fase,
-				fechaTentativa: f.estado === "atendido" ? null : f.fechaPrd,
-				fechaReal: f.estado === "atendido" ? f.fechaPrd : null,
-				reprogramaciones: 0,
-			}))
-			.sort((a, b) =>
-				(a.fechaReal ?? a.fechaTentativa ?? "").localeCompare(
-					b.fechaReal ?? b.fechaTentativa ?? "",
-				),
-			);
-		// Bitácora reconstruida: el ingreso y cada pase instalado tienen fecha
-		// en el CSV; los comentarios sueltos no, y quedan como registro anterior.
-		const novedades: Novedad[] = [
-			...(ingreso.fecha
-				? [
-						{
-							fecha: ingreso.fecha,
-							autor: ingreso.usuario || null,
-							texto: "Solicitud registrada.",
-						},
-					]
-				: []),
-			...(comun
-				? []
-				: [...new Set(delArea.map((f) => f.comentario).filter(Boolean))].map(
-						(texto) => ({ fecha: null, autor: null, texto }),
-					)),
-			...pases
-				.filter((p) => p.fechaReal)
-				.map((p) => ({
-					fecha: p.fechaReal,
-					autor: null,
-					texto: `Pase a producción instalado${p.nombre ? ` (${p.nombre})` : ""}.`,
-				})),
-		];
-		return {
-			area,
-			estado,
-			// El histórico solo permite saber la etapa de lo que ya pasó a producción.
-			etapa: estado === "atendido" ? "produccion" : null,
-			pases,
-			novedades,
+	const porFrente = new Map<number, Frente>();
+	const frentesDe = new Map<number, Frente[]>();
+	for (const f of filasFrentes) {
+		const frente: Frente = {
+			area: f.area,
+			estado: f.estado,
+			etapa: f.etapa,
+			novedades: [],
 		};
-	});
-
-	return { nota, frentes };
-}
-
-type Datos = { tickets: Ticket[]; areas: string[]; indice: string[] };
-let cache: Datos | null = null;
-
-export function obtenerTickets(): Datos {
-	if (cache) return cache;
-
-	const [, ...filas] = parsearCsv(csv);
-	const grupos = new Map<string, Borrador>();
-
-	for (const f of filas) {
-		if (f.length < 6 || !f[4]?.trim()) continue;
-		const [
-			codigo,
-			ingreso,
-			dirigido,
-			proyecto,
-			nombre,
-			usuario,
-			prd,
-			estado,
-			comentario,
-		] = f.map((x) => (x ?? "").trim());
-		const id = idDeTicket(codigo, nombre);
-		// "BI/Desarrollo" significa que la fila aplica a ambas áreas.
-		const areasFila = (dirigido || "Sin área").split("/").map((a) => a.trim());
-		const nuevas: Fila[] = areasFila.map((area) => ({
-			area,
-			estado: estadoDe(estado ?? ""),
-			fechaPrd: fechaIso(prd ?? ""),
-			comentario: comentario ?? "",
-		}));
-		const existente = grupos.get(id);
-		if (existente) existente.filas.push(...nuevas);
-		else
-			grupos.set(id, {
-				id,
-				codigo,
-				fechaIngreso: fechaIso(ingreso),
-				proyecto: proyecto && proyecto !== "-" ? proyecto : null,
-				nombre,
-				usuario,
-				estado: "en-curso",
-				filas: nuevas,
-			});
+		porFrente.set(f.id, frente);
+		frentesDe.set(f.solicitudId, [
+			...(frentesDe.get(f.solicitudId) ?? []),
+			frente,
+		]);
 	}
-
-	const tickets: Ticket[] = [...grupos.values()].map(({ filas, ...t }) => {
-		const { nota, frentes } = armarFrentes(filas, {
-			fecha: t.fechaIngreso,
-			usuario: t.usuario,
+	for (const n of filasNovedades)
+		porFrente.get(n.frenteId)?.novedades.push({
+			fecha: n.fecha,
+			autor: n.autor,
+			texto: n.texto,
 		});
+
+	const tickets = filas.map(({ id, clave, ...s }): Ticket => {
+		const delTicket = frentesDe.get(id) ?? [];
 		return {
-			...t,
-			nota,
-			frentes,
-			estado: estadoGlobal(frentes.map((fr) => fr.estado)),
+			...s,
+			id: clave,
+			frentes: delTicket,
+			estado: estadoGlobal(delTicket.map((fr) => fr.estado)),
 		};
 	});
-	tickets.sort(
+	// Más reciente primero; sin fecha al final.
+	return tickets.sort(
 		(a, b) =>
 			(b.fechaIngreso ?? "").localeCompare(a.fechaIngreso ?? "") ||
 			b.codigo.localeCompare(a.codigo, "es", { numeric: true }),
 	);
+}
 
+export type Datos = { tickets: Ticket[]; areas: string[]; indice: string[] };
+
+export async function obtenerTickets(db: Database): Promise<Datos> {
+	const tickets = await cargar(db);
+
+	// Áreas ordenadas por uso.
 	const frecuencia = new Map<string, number>();
 	for (const t of tickets)
 		for (const fr of t.frentes)
@@ -221,8 +88,23 @@ export function obtenerTickets(): Datos {
 		.sort((a, b) => b[1] - a[1])
 		.map(([area]) => area);
 
-	cache = { tickets, areas, indice: tickets.map(indexar) };
-	return cache;
+	return { tickets, areas, indice: tickets.map(indexar) };
+}
+
+// Id interno de una solicitud a partir de la clave de la URL.
+export async function idDeSolicitud(db: Database, clave: string) {
+	const [fila] = await db
+		.select({ id: solicitudes.id })
+		.from(solicitudes)
+		.where(eq(solicitudes.clave, clave));
+	return fila?.id ?? null;
+}
+
+export async function buscarTicket(db: Database, clave: string) {
+	const id = await idDeSolicitud(db, clave);
+	if (!id) return null;
+	const [ticket] = await cargar(db, id);
+	return ticket ?? null;
 }
 
 function indexar(t: Ticket) {
@@ -232,41 +114,10 @@ function indexar(t: Ticket) {
 		t.usuario,
 		t.proyecto ?? "",
 		t.nota,
-		...t.frentes.flatMap((fr) => [
-			...fr.novedades.map((n) => n.texto),
-			...fr.pases.map((p) => p.nombre ?? ""),
-		]),
+		...t.frentes.flatMap((fr) => [...fr.novedades.map((n) => n.texto)]),
 	]
 		.join(" ")
 		.normalize("NFD")
-		.replace(/[\u0300-\u036f]/g, "")
+		.replace(/[̀-ͯ]/g, "")
 		.toLowerCase();
-}
-
-export function existeTicket(id: string) {
-	return obtenerTickets().tickets.some((t) => t.id === id);
-}
-
-// Inserta en memoria respetando el orden (más reciente primero).
-// Vive mientras dure el isolate del worker; se reemplaza por un INSERT con Drizzle.
-export function agregarTicket(ticket: Ticket) {
-	const datos = obtenerTickets();
-	let i = datos.tickets.findIndex(
-		(t) => (t.fechaIngreso ?? "") <= (ticket.fechaIngreso ?? ""),
-	);
-	if (i === -1) i = datos.tickets.length;
-	datos.tickets.splice(i, 0, ticket);
-	datos.indice.splice(i, 0, indexar(ticket));
-}
-
-export function buscarTicket(id: string) {
-	return obtenerTickets().tickets.find((t) => t.id === id) ?? null;
-}
-
-// Tras modificar un ticket en memoria, recalcula su estado y su índice de búsqueda.
-export function refrescarTicket(ticket: Ticket) {
-	const datos = obtenerTickets();
-	ticket.estado = estadoGlobal(ticket.frentes.map((fr) => fr.estado));
-	const i = datos.tickets.indexOf(ticket);
-	if (i !== -1) datos.indice[i] = indexar(ticket);
 }

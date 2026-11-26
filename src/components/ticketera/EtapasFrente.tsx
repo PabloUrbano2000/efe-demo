@@ -9,9 +9,10 @@ function nodos(frente: Frente): Nodo[] {
 	return ETAPAS.map((_, i) => {
 		if (frente.estado === "desestimado") return "fuera";
 		if (frente.estado === "atendido") return "hecho";
-		// Atendido sin pasar a producción: llegó a conformidad y ahí se cerró.
+		// Cerrado sin pase a producción: puede pasar en cualquier etapa. Se marca
+		// lo recorrido hasta la etapa en que iba; producción nunca se alcanzó.
 		if (frente.estado === "no-prd")
-			return i < ETAPAS.length - 1 ? "hecho" : "fuera";
+			return i <= actual && i < ETAPAS.length - 1 ? "hecho" : "fuera";
 		if (i < actual) return "hecho";
 		if (i === actual) return "actual";
 		return "pendiente";
@@ -20,7 +21,10 @@ function nodos(frente: Frente): Nodo[] {
 
 export function resumenEtapa(frente: Frente): string {
 	if (frente.estado === "desestimado") return "Desestimado";
-	if (frente.estado === "no-prd") return "Cerrado sin pase a producción";
+	if (frente.estado === "no-prd")
+		return frente.etapa && frente.etapa !== "produccion"
+			? `Cerrado sin pase a producción, en ${ETIQUETA_ETAPA[frente.etapa]}`
+			: "Cerrado sin pase a producción";
 	if (frente.estado === "atendido") return "En producción";
 	if (!frente.etapa) return "Etapa sin registrar";
 	const n = ETAPAS.indexOf(frente.etapa) + 1;

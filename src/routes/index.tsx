@@ -6,12 +6,17 @@ import {
 import { Search, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { z } from "zod";
-import { CrearRegistro } from "#/components/ticketera/CrearRegistro";
 import { Encabezado } from "#/components/ticketera/Encabezado";
 import { FilaTicket } from "#/components/ticketera/FilaTicket";
+import { CrearRegistro } from "#/components/ticketera/FormularioSolicitud";
 import { GestionarFrente } from "#/components/ticketera/GestionarFrente";
 import { PuntoEstado } from "#/components/ticketera/PuntoEstado";
-import { ESTADOS, type Estado, ETIQUETA_ESTADO } from "#/lib/tickets";
+import {
+	ESTADOS,
+	type Estado,
+	ETIQUETA_ESTADO,
+	SIN_PROYECTO,
+} from "#/lib/tickets";
 import { cn } from "#/lib/utils";
 import {
 	buscarTickets,
@@ -25,6 +30,7 @@ const porDefecto: Filtros = {
 	q: "",
 	estado: "todos",
 	area: "todas",
+	proyecto: "todos",
 	n: POR_PAGINA,
 };
 
@@ -66,7 +72,10 @@ function Ticketera() {
 		});
 
 	const hayFiltros =
-		filtros.q !== "" || filtros.estado !== "todos" || filtros.area !== "todas";
+		filtros.q !== "" ||
+		filtros.estado !== "todos" ||
+		filtros.area !== "todas" ||
+		filtros.proyecto !== "todos";
 
 	return (
 		<div className="min-h-dvh">
@@ -84,17 +93,25 @@ function Ticketera() {
 			</header>
 
 			<div className="sticky top-0 z-10 border-b border-efe-linea bg-efe-niebla/95 backdrop-blur">
-				<div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+				{/* Estados en una fila y filtros en otra: juntos no caben ni en escritorio. */}
+				<div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:px-6">
 					<FiltroEstado
 						actual={filtros.estado}
 						conteo={resultado.conteo}
 						onCambiar={(estado) => actualizar({ estado })}
 					/>
-					<FiltroArea
-						actual={filtros.area}
-						areas={resultado.areas}
-						onCambiar={(area) => actualizar({ area })}
-					/>
+					<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+						<FiltroArea
+							actual={filtros.area}
+							areas={resultado.areas}
+							onCambiar={(area) => actualizar({ area })}
+						/>
+						<FiltroProyecto
+							actual={filtros.proyecto}
+							proyectos={resultado.proyectos}
+							onCambiar={(proyecto) => actualizar({ proyecto })}
+						/>
+					</div>
 				</div>
 			</div>
 
@@ -322,7 +339,10 @@ function FiltroArea({
 	const id = useId();
 	return (
 		<div className="flex items-center gap-2">
-			<label htmlFor={id} className="text-sm text-efe-tinta-suave">
+			<label
+				htmlFor={id}
+				className="w-16 shrink-0 whitespace-nowrap text-sm text-efe-tinta-suave sm:w-auto"
+			>
 				Área
 			</label>
 			<select
@@ -335,6 +355,42 @@ function FiltroArea({
 				{areas.map((a) => (
 					<option key={a} value={a}>
 						{a}
+					</option>
+				))}
+			</select>
+		</div>
+	);
+}
+
+function FiltroProyecto({
+	actual,
+	proyectos,
+	onCambiar,
+}: {
+	actual: string;
+	proyectos: string[];
+	onCambiar: (proyecto: string) => void;
+}) {
+	const id = useId();
+	return (
+		<div className="flex items-center gap-2">
+			<label
+				htmlFor={id}
+				className="w-16 shrink-0 whitespace-nowrap text-sm text-efe-tinta-suave sm:w-auto"
+			>
+				Proyecto
+			</label>
+			<select
+				id={id}
+				value={actual}
+				onChange={(e) => onCambiar(e.target.value)}
+				className="h-9 min-w-0 flex-1 cursor-pointer rounded-full border border-efe-linea bg-white px-3.5 text-base font-medium text-efe-marino sm:text-sm lg:flex-none"
+			>
+				<option value="todos">Todos los proyectos</option>
+				<option value={SIN_PROYECTO}>Sin proyecto</option>
+				{proyectos.map((p) => (
+					<option key={p} value={p}>
+						{p}
 					</option>
 				))}
 			</select>

@@ -8,8 +8,8 @@ const SECCIONES = [
 	{ to: "/", etiqueta: "Requerimientos", exacta: true },
 	{ to: "/resumen", etiqueta: "Resumen" },
 	{ to: "/actividad", etiqueta: "Actividad" },
-	{ to: "/calendario", etiqueta: "Calendario" },
 	{ to: "/depurar", etiqueta: "Depuración" },
+	{ to: "/cargar", etiqueta: "Cargar CSV" },
 ] as const;
 
 // Marca y navegación entre secciones; `accion` va a la derecha (p. ej. Crear registro).

@@ -14,32 +14,35 @@ import {
 	nombreAmbito,
 	nombreMes,
 	nombrePeriodo,
+	nombreProyecto,
 	textoSintesis,
 } from "#/lib/periodos";
-import { ETIQUETA_ETAPA, formatearFecha } from "#/lib/tickets";
+import { ETIQUETA_ETAPA, formatearFecha, SIN_PROYECTO } from "#/lib/tickets";
 import { cn } from "#/lib/utils";
 import {
 	type Categoria,
 	detalleResumen,
 	type FilaArea,
-	type FilaPase,
 	type FiltrosResumen,
 	type Resumen,
 	resumenSchema,
 	resumenTickets,
 } from "#/server/resumen";
 
-// La URL describe el período y el área: /resumen?desde=2026-01&hasta=2026-06&area=BI
+// La URL describe período, área y proyecto:
+// /resumen?desde=2026-01&hasta=2026-06&area=BI&proyecto=Py.+Cubo
 export const Route = createFileRoute("/resumen")({
 	validateSearch: resumenSchema,
-	search: { middlewares: [stripSearchParams({ area: "todas" })] },
+	search: {
+		middlewares: [stripSearchParams({ area: "todas", proyecto: "todos" })],
+	},
 	loaderDeps: ({ search }) => search,
 	loader: ({ deps }) => resumenTickets({ data: deps }),
 	head: ({ loaderData }) => ({
 		meta: [
 			{
 				title: loaderData
-					? `Resumen de ${nombrePeriodo(loaderData.desde, loaderData.hasta)}${loaderData.area !== "todas" ? `, ${loaderData.area}` : ""} | Ticketera EFE`
+					? `Resumen de ${nombrePeriodo(loaderData.desde, loaderData.hasta)}${loaderData.area !== "todas" ? `, ${loaderData.area}` : ""}${loaderData.proyecto !== "todos" ? `, ${nombreProyecto(loaderData.proyecto)}` : ""} | Ticketera EFE`
 					: "Resumen | Ticketera EFE",
 			},
 		],
@@ -52,7 +55,7 @@ const COLUMNAS: { clave: Categoria; titulo: string }[] = [
 	{ clave: "en-cola", titulo: ETIQUETA_ETAPA["en-cola"] },
 	{ clave: "desarrollo", titulo: ETIQUETA_ETAPA.desarrollo },
 	{ clave: "pruebas", titulo: ETIQUETA_ETAPA.pruebas },
-	{ clave: "conformidad", titulo: ETIQUETA_ETAPA.conformidad },
+	{ clave: "terminado", titulo: ETIQUETA_ETAPA.terminado },
 	{ clave: "sin-etapa", titulo: "Etapa sin registrar" },
 	{ clave: "produccion", titulo: "En producción" },
 	{ clave: "no-prd", titulo: "Sin pase" },
@@ -64,7 +67,7 @@ function PaginaResumen() {
 	const r = Route.useLoaderData();
 	const cargando = useRouterState({ select: (s) => s.status === "pending" });
 	const periodo = nombrePeriodo(r.desde, r.hasta);
-	const ambito = nombreAmbito(r.area);
+	const ambito = nombreAmbito(r.area, r.proyecto);
 
 	return (
 		<div className="min-h-dvh">
@@ -121,51 +124,13 @@ function PaginaResumen() {
 						Mes a mes
 					</h2>
 					<p className="mb-3 text-sm text-efe-tinta-suave">
-						Los pases instalados se cuentan por la fecha en que se instalaron,
-						sin importar cuándo ingresó la solicitud.
+						Solicitudes por mes de ingreso y cuántas de ellas siguen en curso.
 					</p>
 					<TablaMeses
 						resumen={r}
-						caption={`Ingresos y pases instalados por mes, ${periodo}, ${ambito}`}
+						caption={`Ingresos por mes y cuántos siguen en curso, ${periodo}, ${ambito}`}
 					/>
 				</section>
-
-				<div className="grid gap-10 lg:grid-cols-2">
-					<section aria-labelledby="t-proximos">
-						<h2
-							id="t-proximos"
-							className="mb-1 text-lg font-semibold text-efe-marino"
-						>
-							Próximos pases a producción
-						</h2>
-						<p className="mb-3 text-sm text-efe-tinta-suave">
-							Fechas tentativas desde hoy, de cualquier período.
-						</p>
-						<TablaPases
-							filas={r.proximos}
-							caption={`Próximos pases a producción desde el ${formatearFecha(r.hoy)}, ${ambito}`}
-							vacio="No hay pases programados desde hoy. Se programan desde el avance de cada área."
-						/>
-					</section>
-					<section aria-labelledby="t-vencidos">
-						<h2
-							id="t-vencidos"
-							className="mb-1 text-lg font-semibold text-efe-marino"
-						>
-							Pases con fecha vencida
-						</h2>
-						<p className="mb-3 text-sm text-efe-tinta-suave">
-							{r.totalVencidos > r.vencidos.length
-								? `Los ${r.vencidos.length} más recientes de ${numero.format(r.totalVencidos)}. Siguen en curso y su fecha tentativa ya pasó.`
-								: "Siguen en curso y su fecha tentativa ya pasó."}
-						</p>
-						<TablaPases
-							filas={r.vencidos}
-							caption={`Pases con fecha tentativa anterior al ${formatearFecha(r.hoy)} que siguen en curso, ${ambito}`}
-							vacio="Ningún pase en curso tiene la fecha vencida."
-						/>
-					</section>
-				</div>
 
 				<section aria-labelledby="t-antiguas">
 					<h2
@@ -192,7 +157,12 @@ function DescargarExcel({ resumen: r }: { resumen: Resumen }) {
 		setPreparando(true);
 		try {
 			const detalle = await detalleResumen({
-				data: { desde: r.desde, hasta: r.hasta, area: r.area },
+				data: {
+					desde: r.desde,
+					hasta: r.hasta,
+					area: r.area,
+					proyecto: r.proyecto,
+				},
 			});
 			const { descargarExcel } = await import("#/lib/excel-resumen");
 			const archivo = await descargarExcel(r, detalle);
@@ -235,7 +205,12 @@ function DescargarExcel({ resumen: r }: { resumen: Resumen }) {
 function Controles({ resumen: r }: { resumen: Resumen }) {
 	const navigate = Route.useNavigate();
 	const filtros = Route.useSearch();
-	const ids = { desde: useId(), hasta: useId(), area: useId() };
+	const ids = {
+		desde: useId(),
+		hasta: useId(),
+		area: useId(),
+		proyecto: useId(),
+	};
 	const mesActual = r.hoy.slice(0, 7);
 	const anio = Number(mesActual.slice(0, 4));
 
@@ -263,7 +238,7 @@ function Controles({ resumen: r }: { resumen: Resumen }) {
 		"h-10 w-full min-w-0 cursor-pointer rounded-md border-0 bg-white px-3 text-base font-medium text-efe-marino focus-visible:outline-white sm:text-sm";
 
 	return (
-		<div className="mt-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+		<div className="mt-5 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
 			<fieldset className="min-w-0">
 				<legend className="mb-2 text-sm text-white/75">Período</legend>
 				<div className="flex flex-wrap gap-2">
@@ -290,7 +265,7 @@ function Controles({ resumen: r }: { resumen: Resumen }) {
 				</div>
 			</fieldset>
 
-			<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:w-[34rem]">
+			<div className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.3fr)] xl:w-[48rem]">
 				<div>
 					<label
 						htmlFor={ids.desde}
@@ -331,7 +306,7 @@ function Controles({ resumen: r }: { resumen: Resumen }) {
 						))}
 					</select>
 				</div>
-				<div className="col-span-2 sm:col-span-1">
+				<div className="col-span-2 md:col-span-1">
 					<label
 						htmlFor={ids.area}
 						className="mb-1.5 block text-sm text-white/75"
@@ -348,6 +323,28 @@ function Controles({ resumen: r }: { resumen: Resumen }) {
 						{r.areas.map((a) => (
 							<option key={a} value={a}>
 								{a}
+							</option>
+						))}
+					</select>
+				</div>
+				<div className="col-span-2 md:col-span-1">
+					<label
+						htmlFor={ids.proyecto}
+						className="mb-1.5 block text-sm text-white/75"
+					>
+						Proyecto
+					</label>
+					<select
+						id={ids.proyecto}
+						value={r.proyecto}
+						onChange={(e) => ir({ proyecto: e.target.value })}
+						className={claseSelect}
+					>
+						<option value="todos">Todos los proyectos</option>
+						<option value={SIN_PROYECTO}>Sin proyecto</option>
+						{r.proyectos.map((p) => (
+							<option key={p} value={p}>
+								{p}
 							</option>
 						))}
 					</select>
@@ -449,7 +446,11 @@ function TablaAreas({
 							>
 								<Link
 									to="/"
-									search={{ area: f.area, estado: "en-curso" }}
+									search={{
+										area: f.area,
+										estado: "en-curso",
+										proyecto: r.proyecto,
+									}}
 									className="text-efe-azul hover:underline"
 								>
 									{f.area}
@@ -514,9 +515,8 @@ function TablaMeses({
 		(a, f) => ({
 			ingresadas: a.ingresadas + f.ingresadas,
 			siguenEnCurso: a.siguenEnCurso + f.siguenEnCurso,
-			pasesInstalados: a.pasesInstalados + f.pasesInstalados,
 		}),
-		{ ingresadas: 0, siguenEnCurso: 0, pasesInstalados: 0 },
+		{ ingresadas: 0, siguenEnCurso: 0 },
 	);
 	return (
 		<div className={claseMarco}>
@@ -532,9 +532,6 @@ function TablaMeses({
 						</th>
 						<th scope="col" className="text-right font-medium">
 							De esas, siguen en curso
-						</th>
-						<th scope="col" className="text-right font-medium">
-							Pases instalados
 						</th>
 					</tr>
 				</thead>
@@ -552,9 +549,6 @@ function TablaMeses({
 							</td>
 							<td className="text-right">
 								<Cifra n={f.siguenEnCurso} />
-							</td>
-							<td className="text-right">
-								<Cifra n={f.pasesInstalados} />
 							</td>
 						</tr>
 					))}
@@ -574,82 +568,9 @@ function TablaMeses({
 							<td className="text-right">
 								<Cifra n={total.siguenEnCurso} fuerte />
 							</td>
-							<td className="text-right">
-								<Cifra n={total.pasesInstalados} fuerte />
-							</td>
 						</tr>
 					</tfoot>
 				)}
-			</table>
-		</div>
-	);
-}
-
-function TablaPases({
-	filas,
-	caption,
-	vacio,
-}: {
-	filas: FilaPase[];
-	caption: string;
-	vacio: string;
-}) {
-	if (filas.length === 0)
-		return (
-			<p className="rounded-lg border border-dashed border-efe-linea bg-white px-5 py-8 text-center text-sm text-efe-tinta-suave">
-				{vacio}
-			</p>
-		);
-	return (
-		<div className={claseMarco}>
-			<table className={cn(claseTabla, "min-w-[30rem]")}>
-				<caption className="sr-only">{caption}</caption>
-				<thead>
-					<tr className="border-b border-efe-linea text-xs text-efe-tinta-suave">
-						<th scope="col" className="text-left font-medium">
-							Fecha tentativa
-						</th>
-						<th scope="col" className="text-left font-medium">
-							Solicitud
-						</th>
-						<th scope="col" className="text-left font-medium">
-							Área
-						</th>
-						<th scope="col" className="text-right font-medium">
-							Reprogramado
-						</th>
-					</tr>
-				</thead>
-				<tbody className="divide-y divide-efe-linea align-top">
-					{filas.map((f, i) => (
-						// biome-ignore lint/suspicious/noArrayIndexKey: un frente puede tener varios pases sin id propio
-						<tr key={i}>
-							<td className="cifras whitespace-nowrap text-efe-marino">
-								{formatearFecha(f.fecha)}
-							</td>
-							<td>
-								<EnlaceSolicitud {...f} />
-								{f.pase && (
-									<span className="block text-xs text-efe-tinta-suave">
-										{f.pase}
-									</span>
-								)}
-							</td>
-							<td className="whitespace-nowrap text-efe-marino">{f.area}</td>
-							<td className="cifras text-right">
-								{f.reprogramaciones === 0 ? (
-									<span className="text-efe-gris">No</span>
-								) : (
-									<span className="font-semibold text-efe-marino">
-										{f.reprogramaciones === 1
-											? "1 vez"
-											: `${f.reprogramaciones} veces`}
-									</span>
-								)}
-							</td>
-						</tr>
-					))}
-				</tbody>
 			</table>
 		</div>
 	);

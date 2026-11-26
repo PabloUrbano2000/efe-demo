@@ -1,11 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
-import {
-	CalendarClock,
-	CalendarPlus,
-	Check,
-	LoaderCircle,
-	X,
-} from "lucide-react";
+import { LoaderCircle, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Input } from "#/components/ui/input";
@@ -26,11 +20,11 @@ import {
 	ETIQUETA_ETAPA,
 	type Frente,
 	formatearFecha,
-	hoyEnLima,
 	type Ticket,
 } from "#/lib/tickets";
 import { cn } from "#/lib/utils";
 import { gestionarFrente } from "#/server/tickets";
+import { EtapasFrente } from "./EtapasFrente";
 import { PuntoEstado } from "./PuntoEstado";
 
 const claseCampo =
@@ -87,8 +81,7 @@ export function GestionarFrente({
 								</SheetClose>
 							</div>
 							<SheetDescription className="sr-only">
-								Avance del área {frente.area}: etapa, pases a producción y
-								bitácora.
+								Avance del área {frente.area}: etapa y bitácora.
 							</SheetDescription>
 							<nav aria-label="Áreas de la solicitud" className="mt-4">
 								<ul className="flex flex-wrap gap-2">
@@ -223,11 +216,6 @@ function Cuerpo({ ticket, frente }: { ticket: Ticket; frente: Frente }) {
 					pendiente={pendiente}
 					ejecutar={ejecutar}
 				/>
-				<SeccionPases
-					frente={frente}
-					pendiente={pendiente}
-					ejecutar={ejecutar}
-				/>
 				<SeccionBitacora
 					frente={frente}
 					pendiente={pendiente}
@@ -275,6 +263,19 @@ function SeccionEtapa({ frente, pendiente, ejecutar }: PropsSeccion) {
 			: -1;
 	const cerrado = actual === "no-prd" || actual === "desestimado";
 	const cambia = destino !== null && destino !== actual;
+
+	// En producción el recorrido terminó: la etapa ya no se mueve.
+	if (actual === "produccion")
+		return (
+			<section>
+				<Titulo>Etapa</Titulo>
+				<EtapasFrente frente={frente} />
+				<p className="mt-3 text-sm text-efe-tinta-suave">
+					Esta área ya pasó a producción y su etapa no se puede cambiar. Puedes
+					seguir anotando novedades en la bitácora.
+				</p>
+			</section>
+		);
 
 	const cta = !destino
 		? ""
@@ -424,7 +425,7 @@ function SeccionEtapa({ frente, pendiente, ejecutar }: PropsSeccion) {
 							rows={2}
 							value={comentario}
 							onChange={(e) => setComentario(e.target.value)}
-							placeholder="Quién dio la conformidad, qué falta, por qué se cierra"
+							placeholder="Quién lo dio por terminado, qué falta, por qué se cierra"
 							className={claseTexto}
 						/>
 					</div>
@@ -451,265 +452,6 @@ function SeccionEtapa({ frente, pendiente, ejecutar }: PropsSeccion) {
 				</form>
 			)}
 		</section>
-	);
-}
-
-type Edicion =
-	| { modo: "nuevo" }
-	| { modo: "reprogramar" | "instalado"; indice: number }
-	| null;
-
-function SeccionPases({ frente, pendiente, ejecutar }: PropsSeccion) {
-	const [edicion, setEdicion] = useState<Edicion>(null);
-	const cerrar = () => setEdicion(null);
-
-	return (
-		<section>
-			<Titulo>Pases a producción</Titulo>
-			{frente.pases.length === 0 && edicion?.modo !== "nuevo" && (
-				<p className="mb-3 text-sm text-efe-tinta-suave">
-					Esta área aún no tiene pases programados.
-				</p>
-			)}
-			{frente.pases.length > 0 && (
-				<ul className="mb-3 divide-y divide-efe-linea rounded-md border border-efe-linea">
-					{frente.pases.map((p, i) => {
-						const instalado = p.fechaReal !== null;
-						const fecha = p.fechaReal ?? p.fechaTentativa;
-						const abierta =
-							edicion && edicion.modo !== "nuevo" && edicion.indice === i
-								? edicion.modo
-								: null;
-						return (
-							// biome-ignore lint/suspicious/noArrayIndexKey: los pases solo se agregan al final; el índice los identifica
-							<li key={i} className="p-3">
-								<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-									<div className="text-sm">
-										<p className="font-medium text-efe-marino">
-											{p.nombre ?? `Pase ${i + 1}`}
-										</p>
-										<p className="cifras text-efe-tinta-suave">
-											{formatearFecha(fecha)}
-											{fecha && (instalado ? ", instalado" : ", tentativo")}
-											{p.reprogramaciones > 0 &&
-												`, reprogramado ${p.reprogramaciones === 1 ? "1 vez" : `${p.reprogramaciones} veces`}`}
-										</p>
-									</div>
-									{!instalado && !abierta && (
-										<div className="flex gap-1.5">
-											<button
-												type="button"
-												onClick={() =>
-													setEdicion({ modo: "reprogramar", indice: i })
-												}
-												className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-efe-linea px-3 text-xs font-semibold text-efe-marino hover:border-efe-gris"
-											>
-												<CalendarClock aria-hidden className="size-3.5" />
-												Reprogramar
-											</button>
-											<button
-												type="button"
-												onClick={() =>
-													setEdicion({ modo: "instalado", indice: i })
-												}
-												className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-efe-linea px-3 text-xs font-semibold text-efe-marino hover:border-efe-gris"
-											>
-												<Check aria-hidden className="size-3.5" />
-												Marcar instalado
-											</button>
-										</div>
-									)}
-								</div>
-								{abierta === "reprogramar" && (
-									<FormFecha
-										clave={`reprogramar-${i}`}
-										etiqueta="Nueva fecha tentativa"
-										inicial={p.fechaTentativa ?? hoyEnLima()}
-										conMotivo
-										cta="Guardar nueva fecha"
-										pendiente={pendiente}
-										onCancelar={cerrar}
-										onGuardar={(fecha, motivo) =>
-											ejecutar(
-												`reprogramar-${i}`,
-												{ tipo: "pase-reprogramar", indice: i, fecha, motivo },
-												cerrar,
-											)
-										}
-									/>
-								)}
-								{abierta === "instalado" && (
-									<FormFecha
-										clave={`instalado-${i}`}
-										etiqueta="Fecha de instalación"
-										inicial={hoyEnLima()}
-										cta="Confirmar instalación"
-										pendiente={pendiente}
-										onCancelar={cerrar}
-										onGuardar={(fecha) =>
-											ejecutar(
-												`instalado-${i}`,
-												{ tipo: "pase-instalado", indice: i, fecha },
-												cerrar,
-											)
-										}
-									/>
-								)}
-							</li>
-						);
-					})}
-				</ul>
-			)}
-
-			{edicion?.modo === "nuevo" ? (
-				<FormFecha
-					clave="pase-nuevo"
-					etiqueta="Fecha tentativa"
-					inicial=""
-					conNombre
-					cta="Programar pase"
-					pendiente={pendiente}
-					onCancelar={cerrar}
-					onGuardar={(fecha, _motivo, nombre) =>
-						ejecutar(
-							"pase-nuevo",
-							{ tipo: "pase-nuevo", nombre, fecha },
-							cerrar,
-						)
-					}
-				/>
-			) : (
-				<button
-					type="button"
-					onClick={() => setEdicion({ modo: "nuevo" })}
-					className={botonSecundario}
-				>
-					<CalendarPlus aria-hidden className="size-4" />
-					Programar un pase
-				</button>
-			)}
-		</section>
-	);
-}
-
-function FormFecha({
-	clave,
-	etiqueta,
-	inicial,
-	conMotivo,
-	conNombre,
-	cta,
-	pendiente,
-	onGuardar,
-	onCancelar,
-}: {
-	clave: string;
-	etiqueta: string;
-	inicial: string;
-	conMotivo?: boolean;
-	conNombre?: boolean;
-	cta: string;
-	pendiente: string | null;
-	onGuardar: (fecha: string, motivo: string, nombre: string) => void;
-	onCancelar: () => void;
-}) {
-	const [fecha, setFecha] = useState(inicial);
-	const [motivo, setMotivo] = useState("");
-	const [nombre, setNombre] = useState("");
-	const [error, setError] = useState(false);
-	const id = useId();
-
-	return (
-		<form
-			className="detalle-abre mt-3 space-y-3 rounded-md bg-efe-niebla p-3"
-			onSubmit={(e) => {
-				e.preventDefault();
-				if (!fecha) {
-					setError(true);
-					return;
-				}
-				onGuardar(fecha, motivo, nombre);
-			}}
-		>
-			<div className={cn(conNombre && "grid grid-cols-2 gap-3")}>
-				{conNombre && (
-					<div className="min-w-0">
-						<label
-							htmlFor={`${id}-nombre`}
-							className="mb-1.5 block text-sm font-medium text-efe-marino"
-						>
-							Nombre{" "}
-							<span className="font-normal text-efe-tinta-suave">
-								(opcional)
-							</span>
-						</label>
-						<Input
-							id={`${id}-nombre`}
-							value={nombre}
-							onChange={(e) => setNombre(e.target.value)}
-							placeholder="Fase 2, Parte Online"
-							className={claseCampo}
-						/>
-					</div>
-				)}
-				<div className="min-w-0">
-					<label
-						htmlFor={`${id}-fecha`}
-						className="mb-1.5 block text-sm font-medium text-efe-marino"
-					>
-						{etiqueta}
-					</label>
-					<Input
-						id={`${id}-fecha`}
-						type="date"
-						value={fecha}
-						onChange={(e) => {
-							setFecha(e.target.value);
-							setError(false);
-						}}
-						aria-invalid={error}
-						className={cn(claseCampo, "cifras")}
-					/>
-				</div>
-			</div>
-			{error && (
-				<p role="alert" className="text-sm text-destructive">
-					Elige una fecha.
-				</p>
-			)}
-			{conMotivo && (
-				<div>
-					<label
-						htmlFor={`${id}-motivo`}
-						className="mb-1.5 block text-sm font-medium text-efe-marino"
-					>
-						Motivo{" "}
-						<span className="font-normal text-efe-tinta-suave">(opcional)</span>
-					</label>
-					<Textarea
-						id={`${id}-motivo`}
-						rows={2}
-						value={motivo}
-						onChange={(e) => setMotivo(e.target.value)}
-						placeholder="Por qué cambia la fecha"
-						className={claseTexto}
-					/>
-				</div>
-			)}
-			<div className="flex gap-2">
-				<button
-					type="submit"
-					disabled={pendiente !== null}
-					className={botonPrimario}
-				>
-					{pendiente === clave && <Girando />}
-					{cta}
-				</button>
-				<button type="button" onClick={onCancelar} className={botonSecundario}>
-					Cancelar
-				</button>
-			</div>
-		</form>
 	);
 }
 

@@ -54,19 +54,6 @@
 	--sidebar-border: var(--efe-linea);
 	--sidebar-ring: var(--efe-azul);
 
-	/* Variables del starter que aún usan las rutas demo. */
-	--sea-ink: var(--efe-marino);
-	--sea-ink-soft: var(--efe-tinta-suave);
-	--lagoon: var(--efe-azul);
-	--lagoon-deep: var(--efe-azul);
-	--line: var(--efe-linea);
-	--surface: #ffffff;
-	--surface-strong: #ffffff;
-	--kicker: var(--efe-tinta-suave);
-	--header-bg: #ffffff;
-	--chip-bg: #ffffff;
-	--chip-line: var(--efe-linea);
-	--link-bg-hover: var(--efe-niebla);
 }
 
 @theme inline {
@@ -250,32 +237,6 @@
 	.punto-entra {
 		animation: none;
 	}
-}
-
-/* --- Clases del starter usadas por las rutas demo (referencia) --- */
-.page-wrap {
-	width: min(1080px, calc(100% - 2rem));
-	margin-inline: auto;
-}
-.display-title {
-	font-family: var(--font-sans);
-}
-.island-shell {
-	border: 1px solid var(--line);
-	background: var(--surface);
-}
-.island-kicker {
-	font-weight: 600;
-	font-size: 0.8rem;
-	color: var(--kicker);
-}
-.nav-link {
-	text-decoration: none;
-	color: var(--sea-ink-soft);
-}
-.nav-link:hover,
-.nav-link.is-active {
-	color: var(--sea-ink);
 }
 
 @layer components {
