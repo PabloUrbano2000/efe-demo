@@ -22,6 +22,9 @@ import {
 import { buscarSolicitante } from "./catalogos";
 import { buscarTicket, idDeSolicitud, obtenerTickets } from "./tickets-data";
 
+// Opciones del selector de cuántos registros ver por página.
+export const POR_PAGINA = [50, 100, 200] as const;
+
 export const filtrosSchema = z.object({
 	// El router lee "?q=31773" como número; se acepta y se pasa a texto.
 	q: z.union([z.string(), z.number()]).transform(String).default("").catch(""),
@@ -31,13 +34,22 @@ export const filtrosSchema = z.object({
 		.catch("todos"),
 	area: z.string().default("todas").catch("todas"),
 	proyecto: z.string().default("todos").catch("todos"),
-	n: z.number().int().min(1).max(500).default(40).catch(40),
+	// Registros por página y página actual.
+	ver: z
+		.number()
+		.int()
+		.refine((v) => (POR_PAGINA as readonly number[]).includes(v))
+		.default(50)
+		.catch(50),
+	pagina: z.number().int().min(1).default(1).catch(1),
 });
 
 export type Filtros = z.infer<typeof filtrosSchema>;
 
 export type ResultadoBusqueda = {
 	total: number;
+	// Página efectiva: si la pedida ya no existe (p. ej. tras filtrar), la última.
+	pagina: number;
 	tickets: Ticket[];
 	conteo: Record<Estado | "todos", number>;
 	areas: string[];
@@ -79,9 +91,12 @@ export const buscarTickets = createServerFn({ method: "GET" })
 				? base
 				: base.filter((t) => t.estado === data.estado);
 
+		const paginas = Math.max(1, Math.ceil(filtrados.length / data.ver));
+		const pagina = Math.min(data.pagina, paginas);
 		return {
 			total: filtrados.length,
-			tickets: filtrados.slice(0, data.n),
+			pagina,
+			tickets: filtrados.slice((pagina - 1) * data.ver, pagina * data.ver),
 			conteo,
 			areas,
 			proyectos: listaProyectos(tickets),
@@ -205,7 +220,7 @@ export const eliminarTicket = createServerFn({ method: "POST" })
 	);
 
 // Edita los datos de la solicitud (todo menos el código). Lo que cambió queda
-// en la bitácora de cada área, firmado. Las áreas solo se suman: una ya
+// registrado en cada área, firmado. Las áreas solo se suman: una ya
 // asignada no se puede quitar.
 export const editarTicket = createServerFn({ method: "POST" })
 	.validator(edicionTicketSchema)

@@ -3,7 +3,7 @@ import {
 	stripSearchParams,
 	useRouterState,
 } from "@tanstack/react-router";
-import { Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { z } from "zod";
 import { Desplegable } from "#/components/ticketera/Desplegable";
@@ -24,15 +24,16 @@ import {
 	type Filtros,
 	filtrosSchema,
 	obtenerTicket,
+	POR_PAGINA,
 } from "#/server/tickets";
 
-const POR_PAGINA = 40;
 const porDefecto: Filtros = {
 	q: "",
 	estado: "todos",
 	area: "todas",
 	proyecto: "todos",
-	n: POR_PAGINA,
+	ver: 50,
+	pagina: 1,
 };
 
 // Además de los filtros, la URL dice qué frente se está gestionando:
@@ -65,12 +66,24 @@ function Ticketera() {
 	const navigate = Route.useNavigate();
 	const cargando = useRouterState({ select: (s) => s.status === "pending" });
 
+	// Cambiar un filtro vuelve a la primera página y conserva cuántos se ven.
 	const actualizar = (cambios: Partial<Filtros>) =>
 		navigate({
-			search: (prev) => ({ ...prev, n: POR_PAGINA, ...cambios }),
+			search: (prev) => ({ ...prev, pagina: 1, ...cambios }),
 			replace: true,
 			resetScroll: false,
 		});
+
+	const lista = useRef<HTMLElement>(null);
+	const irAPagina = (pagina: number) => {
+		navigate({
+			search: (prev) => ({ ...prev, pagina }),
+			replace: true,
+			resetScroll: false,
+		});
+		// Lleva al inicio de la lista, no al de la página.
+		lista.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+	};
 
 	const hayFiltros =
 		filtros.q !== "" ||
@@ -85,7 +98,9 @@ function Ticketera() {
 					<Encabezado
 						accion={
 							<CrearRegistro
-								onVer={(codigo) => actualizar({ ...porDefecto, q: codigo })}
+								onVer={(codigo) =>
+									actualizar({ ...porDefecto, ver: filtros.ver, q: codigo })
+								}
 							/>
 						}
 					/>
@@ -117,6 +132,7 @@ function Ticketera() {
 			</div>
 
 			<main
+				ref={lista}
 				id="contenido"
 				tabIndex={-1}
 				className="mx-auto max-w-6xl px-4 pt-4 pb-16 outline-none sm:px-6"
@@ -134,7 +150,11 @@ function Ticketera() {
 				{resultado.total === 0 ? (
 					<SinResultados
 						consulta={filtros.q}
-						onLimpiar={hayFiltros ? () => actualizar(porDefecto) : undefined}
+						onLimpiar={
+							hayFiltros
+								? () => actualizar({ ...porDefecto, ver: filtros.ver })
+								: undefined
+						}
 					/>
 				) : (
 					<section
@@ -165,27 +185,15 @@ function Ticketera() {
 					</section>
 				)}
 
-				{resultado.tickets.length < resultado.total && (
-					<div className="mt-6 flex flex-col items-center gap-2">
-						<button
-							type="button"
-							onClick={() =>
-								navigate({
-									search: (prev) => ({ ...prev, n: prev.n + POR_PAGINA }),
-									replace: true,
-									resetScroll: false,
-								})
-							}
-							className="h-11 cursor-pointer rounded-full bg-efe-azul px-6 text-sm font-semibold text-white hover:bg-efe-azul-hondo disabled:opacity-60"
-							disabled={cargando}
-						>
-							Mostrar {POR_PAGINA} más
-						</button>
-						<span className="cifras text-xs text-efe-tinta-suave">
-							Ves {numero.format(resultado.tickets.length)} de{" "}
-							{numero.format(resultado.total)}
-						</span>
-					</div>
+				{resultado.total > POR_PAGINA[0] && (
+					<Paginacion
+						total={resultado.total}
+						pagina={resultado.pagina}
+						ver={filtros.ver}
+						deshabilitado={cargando}
+						onPagina={irAPagina}
+						onVer={(ver) => actualizar({ ver })}
+					/>
 				)}
 			</main>
 
@@ -428,5 +436,88 @@ function SinResultados({
 				</button>
 			)}
 		</div>
+	);
+}
+
+// Pie de la lista: cuántos ver por página y navegación entre páginas.
+function Paginacion({
+	total,
+	pagina,
+	ver,
+	deshabilitado,
+	onPagina,
+	onVer,
+}: {
+	total: number;
+	pagina: number;
+	ver: number;
+	deshabilitado: boolean;
+	onPagina: (pagina: number) => void;
+	onVer: (ver: number) => void;
+}) {
+	const id = useId();
+	const paginas = Math.max(1, Math.ceil(total / ver));
+	const desde = (pagina - 1) * ver + 1;
+	const hasta = Math.min(pagina * ver, total);
+	const claseBoton =
+		"inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border border-efe-linea bg-white px-3.5 text-sm font-medium text-efe-marino hover:border-efe-azul hover:text-efe-azul disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-efe-linea disabled:hover:text-efe-marino";
+
+	return (
+		<nav
+			aria-label="Paginación"
+			className="mt-4 flex flex-col items-center gap-3 sm:flex-row sm:justify-between"
+		>
+			<div className="flex items-center gap-2">
+				<label
+					htmlFor={id}
+					className="whitespace-nowrap text-sm text-efe-tinta-suave"
+				>
+					Ver
+				</label>
+				<Desplegable
+					id={id}
+					value={ver}
+					onChange={(e) => onVer(Number(e.target.value))}
+					className="h-9 rounded-full border border-efe-linea bg-white px-3.5 text-base font-medium text-efe-marino sm:text-sm"
+				>
+					{POR_PAGINA.map((n) => (
+						<option key={n} value={n}>
+							{n}
+						</option>
+					))}
+				</Desplegable>
+				<span className="whitespace-nowrap text-sm text-efe-tinta-suave">
+					por página
+				</span>
+			</div>
+
+			<div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+				<span
+					className="cifras w-full text-center text-sm whitespace-nowrap text-efe-tinta-suave sm:w-auto"
+					aria-live="polite"
+				>
+					{numero.format(desde)}–{numero.format(hasta)} de{" "}
+					{numero.format(total)}
+				</span>
+				<button
+					type="button"
+					onClick={() => onPagina(pagina - 1)}
+					disabled={deshabilitado || pagina <= 1}
+					className={claseBoton}
+				>
+					<ChevronLeft aria-hidden className="size-4" />
+					Anterior
+				</button>
+				<button
+					type="button"
+					onClick={() => onPagina(pagina + 1)}
+					disabled={deshabilitado || pagina >= paginas}
+					className={claseBoton}
+				>
+					Siguiente
+					<ChevronRight aria-hidden className="size-4" />
+				</button>
+			</div>
+		</nav>
 	);
 }
