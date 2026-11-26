@@ -41,6 +41,11 @@ export function FilaTicket({ ticket }: { ticket: Ticket }) {
 					)}
 				>
 					{ticket.nombre}
+					{ticket.proyecto && (
+						<span className="mt-1 block text-xs font-normal text-efe-tinta-suave">
+							Proyecto: {ticket.proyecto}
+						</span>
+					)}
 				</span>
 
 				<span className="c-are flex flex-wrap gap-1.5">
@@ -72,22 +77,10 @@ export function FilaTicket({ ticket }: { ticket: Ticket }) {
 					id={idDetalle}
 					className="detalle-abre px-4 pb-5 sm:px-5 lg:pl-[calc(1.25rem+6rem+1.25rem)]"
 				>
-					{(ticket.proyecto || ticket.nota) && (
-						<div className="mb-4 max-w-[70ch] space-y-1 text-sm">
-							{ticket.proyecto && (
-								<p className="text-efe-tinta-suave">
-									Proyecto:{" "}
-									<span className="font-medium text-efe-marino">
-										{ticket.proyecto}
-									</span>
-								</p>
-							)}
-							{ticket.nota && (
-								<p className="leading-relaxed whitespace-pre-line text-efe-marino">
-									{ticket.nota}
-								</p>
-							)}
-						</div>
+					{ticket.nota && (
+						<p className="mb-4 max-w-[70ch] text-sm leading-relaxed whitespace-pre-line text-efe-marino">
+							{ticket.nota}
+						</p>
 					)}
 					{ticket.frentes.length === 0 && (
 						<p className="text-sm text-efe-tinta-suave">
