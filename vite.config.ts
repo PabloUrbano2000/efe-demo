@@ -15,15 +15,15 @@ export default defineConfig(({ command, mode }) => {
 	return {
 		resolve: { tsconfigPaths: true },
 		plugins: [
+			tailwindcss(),
+			tanstackStart(),
+			viteReact(),
 			cloudflare({
 				viteEnvironment: { name: "ssr" },
 				// Lo genera SST (`sst dev` / `sst deploy`); no hay wrangler.jsonc.
 				configPath: process.env.SST_WRANGLER_PATH,
 				config: varsDev ? { vars: varsDev } : undefined,
 			}),
-			tailwindcss(),
-			tanstackStart(),
-			viteReact(),
 		],
 	};
 });
