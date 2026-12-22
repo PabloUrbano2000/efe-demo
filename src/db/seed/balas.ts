@@ -21,10 +21,11 @@ if (!ruta) {
 }
 
 const libro = await abrirExcel(await readFile(ruta));
-const { registros, tareas, listas, observaciones } = leerLibroBalas(libro);
+const { registros, tareas, listas, glosario, observaciones } =
+	leerLibroBalas(libro);
 
 console.log(
-	`Leído: ${registros.length} registros, ${tareas.length} tareas y ${listas.length} valores de listas.`,
+	`Leído: ${registros.length} registros, ${tareas.length} tareas, ${listas.length} valores de listas y ${glosario.length} estados del glosario.`,
 );
 if (observaciones.length) {
 	console.log(`\n${observaciones.length} observaciones:`);
@@ -48,7 +49,7 @@ async function enLotes<T>(filas: T[], fn: (lote: T[]) => Promise<unknown>) {
 const contar = async <T>(lote: T[], fn: (l: T[]) => Promise<unknown[]>) =>
 	(await fn(lote)).length;
 
-const nuevos = { registros: 0, tareas: 0, listas: 0 };
+const nuevos = { registros: 0, tareas: 0, listas: 0, glosario: 0 };
 await db.transaction(async (tx) => {
 	await enLotes(listas, async (l) => {
 		nuevos.listas += await contar(l, (x) =>
@@ -77,6 +78,14 @@ await db.transaction(async (tx) => {
 				.returning({ id: schema.tareas.idTarea }),
 		);
 	});
+	if (glosario.length)
+		nuevos.glosario += await contar(glosario, (x) =>
+			tx
+				.insert(schema.glosario)
+				.values(x)
+				.onConflictDoNothing()
+				.returning({ id: schema.glosario.estado }),
+		);
 	// Queda como el archivo cargado que muestra el encabezado.
 	await tx.insert(schema.cargas).values({
 		archivo: basename(ruta),
@@ -86,5 +95,5 @@ await db.transaction(async (tx) => {
 });
 await pool.end();
 console.log(
-	`\nCargado: ${nuevos.registros} registros, ${nuevos.tareas} tareas y ${nuevos.listas} valores de listas nuevos (lo demás ya estaba).`,
+	`\nCargado: ${nuevos.registros} registros, ${nuevos.tareas} tareas, ${nuevos.listas} valores de listas y ${nuevos.glosario} estados del glosario nuevos (lo demás ya estaba).`,
 );

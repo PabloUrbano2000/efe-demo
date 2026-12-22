@@ -114,6 +114,16 @@ export const listas = pgTable(
 
 // Cada vez que se carga el Excel con "Cargar Archivo": la última fila es la que
 // muestra el encabezado ("bp.xlsx, cargado el 22 dic. 2026 a las 02:49 a. m.").
+// Hoja Glosario: cada estado con su descripción, en el orden de la hoja (que es
+// el recorrido de una solicitud). La clave es el nombre del estado tal cual.
+export const glosario = pgTable("glosario", {
+	estado: text().primaryKey(),
+	descripcion: text(),
+	orden: integer().notNull(),
+	creadoEn: creadoEn(),
+	actualizadoEn: actualizadoEn(),
+});
+
 export const cargas = pgTable("cargas", {
 	id: serial().primaryKey(),
 	archivo: text().notNull(),

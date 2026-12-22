@@ -8,6 +8,13 @@
       "when": 1797961512187,
       "tag": "20261222174512_inicial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797965210818,
+      "tag": "20261222184650_glosario",
+      "breakpoints": true
     }
   ]
 }

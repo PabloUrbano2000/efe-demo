@@ -29,23 +29,32 @@ const DEFECTOS: Record<string, unknown> = {
 	...porDefecto,
 	...tareasPorDefecto,
 };
-const sinDefectos = (prev: Record<string, unknown>) =>
+export const sinDefectos = (prev: Record<string, unknown>) =>
 	Object.fromEntries(
 		Object.entries(prev).filter(
 			([k, v]) =>
 				v !== undefined &&
 				k !== "sol" &&
+				// La búsqueda y el resaltado del Glosario son solo de esa pestaña.
+				k !== "gq" &&
+				k !== "gsel" &&
 				!(k in DEFECTOS && JSON.stringify(v) === JSON.stringify(DEFECTOS[k])),
 		),
 	);
 
-export type Pestana = "detalle" | "resumen" | "constructor" | "tareas";
+export type Pestana =
+	| "detalle"
+	| "resumen"
+	| "constructor"
+	| "tareas"
+	| "glosario";
 
 const PESTANAS: { id: Pestana; to: string; t: string }[] = [
 	{ id: "detalle", to: "/", t: "Detalle de solicitudes" },
 	{ id: "resumen", to: "/resumen", t: "Resumen ejecutivo" },
 	{ id: "constructor", to: "/constructor", t: "Constructor de Reportes" },
 	{ id: "tareas", to: "/tareas", t: "Tareas Solicitudes" },
+	{ id: "glosario", to: "/glosario", t: "Glosario" },
 ];
 
 const ZONA = "America/Lima";
@@ -116,6 +125,8 @@ function useCargarArchivo() {
 				registros: libro.registros,
 				tareas: libro.tareas,
 				listas: libro.listas,
+				conGlosario: libro.conGlosario,
+				glosario: libro.glosario,
 			};
 			setMsg({ t: `Comparando “${file.name}” con lo que ya está cargado…` });
 			const comparacion = await compararExcel({ data: archivo });
@@ -184,6 +195,15 @@ function textoAplicado(c: Aplicado, archivo: string, conTareas: boolean) {
 			]
 				.filter(Boolean)
 				.join(", ")}`,
+		c.glosarioNuevos + c.glosarioActualizados &&
+			`glosario: ${[
+				c.glosarioNuevos &&
+					`${c.glosarioNuevos} ${c.glosarioNuevos === 1 ? "estado nuevo" : "estados nuevos"}`,
+				c.glosarioActualizados &&
+					`${c.glosarioActualizados} ${c.glosarioActualizados === 1 ? "actualizado" : "actualizados"}`,
+			]
+				.filter(Boolean)
+				.join(", ")}`,
 	].filter(Boolean);
 	return (
 		`Listo: “${archivo}” cargado${partes.length ? ` (${partes.join("; ")})` : ", sin cambios"}.` +
@@ -233,6 +253,7 @@ export function Marco({
 	actualizar,
 	lateral,
 	fuenteExcel,
+	sinPanel = false,
 	children,
 }: {
 	pestana: Pestana;
@@ -243,7 +264,9 @@ export function Marco({
 	actualizar: (cambios: Partial<Filtros>) => void;
 	lateral?: { etiqueta: string; contenido: React.ReactNode };
 	// Lo que baja "Descargar Excel" en esta pestaña.
-	fuenteExcel: () => Promise<FuenteLibro>;
+	fuenteExcel?: () => Promise<FuenteLibro>;
+	// Sin panel de filtros ni "Descargar Excel" (pestaña Glosario).
+	sinPanel?: boolean;
 	children: React.ReactNode;
 }) {
 	const { cargar, msg, ocupado, revision, aplicar, cancelar } =
@@ -260,7 +283,7 @@ export function Marco({
 		setDlMsg("Preparando el reporte…");
 		try {
 			const [src, { descargarLibro }] = await Promise.all([
-				fuenteExcel(),
+				fuenteExcel ? fuenteExcel() : Promise.reject(new Error("sin fuente")),
 				import("#/lib/excel/descargar"),
 			]);
 			setDlMsg(
@@ -335,7 +358,7 @@ export function Marco({
 				: "Ocultar filtros"
 			: `Filtros${n ? ` (${n})` : ""}`;
 	// Antes de saber si es celular, el CSS de reporteria-app.css oculta la hoja.
-	const shell = `rp-shell${panel.abierto === false ? " sin-filtros" : ""}${panel.abierto === null ? " ft-auto" : ""}`;
+	const shell = `rp-shell${sinPanel || panel.abierto === false ? " sin-filtros" : ""}${!sinPanel && panel.abierto === null ? " ft-auto" : ""}`;
 
 	const botonCargar = (clase: string) => (
 		<button
@@ -396,30 +419,32 @@ export function Marco({
 										cargar(f);
 									}}
 								/>
-								<button
-									type="button"
-									className="rp-pill"
-									id="descargar"
-									disabled={dlOcupado}
-									onClick={descargar}
-								>
-									<svg
-										width="16"
-										height="16"
-										viewBox="0 0 16 16"
-										aria-hidden="true"
+								{sinPanel ? null : (
+									<button
+										type="button"
+										className="rp-pill"
+										id="descargar"
+										disabled={dlOcupado}
+										onClick={descargar}
 									>
-										<path
-											d="M8 2v8m0 0L5 7m3 3 3-3M3 12.5h10"
-											fill="none"
-											stroke="currentColor"
-											strokeWidth="1.6"
-											strokeLinecap="round"
-											strokeLinejoin="round"
-										/>
-									</svg>
-									Descargar Excel
-								</button>
+										<svg
+											width="16"
+											height="16"
+											viewBox="0 0 16 16"
+											aria-hidden="true"
+										>
+											<path
+												d="M8 2v8m0 0L5 7m3 3 3-3M3 12.5h10"
+												fill="none"
+												stroke="currentColor"
+												strokeWidth="1.6"
+												strokeLinecap="round"
+												strokeLinejoin="round"
+											/>
+										</svg>
+										Descargar Excel
+									</button>
+								)}
 							</div>
 							<small
 								id="carga-msg"
@@ -447,69 +472,73 @@ export function Marco({
 								</Link>
 							))}
 						</nav>
-						<button
-							type="button"
-							className="rp-pill rp-ftog"
-							id="filtros-toggle"
-							ref={toggle}
-							aria-controls="filtros"
-							aria-expanded={panel.abierto !== false}
-							onClick={() => {
-								panel.alternar();
-								if (!panel.abierto && panel.movil)
-									requestAnimationFrame(() => hoja.current?.focus());
-							}}
-						>
-							<svg
-								width="16"
-								height="16"
-								viewBox="0 0 16 16"
-								aria-hidden="true"
+						{sinPanel ? null : (
+							<button
+								type="button"
+								className="rp-pill rp-ftog"
+								id="filtros-toggle"
+								ref={toggle}
+								aria-controls="filtros"
+								aria-expanded={panel.abierto !== false}
+								onClick={() => {
+									panel.alternar();
+									if (!panel.abierto && panel.movil)
+										requestAnimationFrame(() => hoja.current?.focus());
+								}}
 							>
-								<path
-									d="M2.5 3.5h11l-4.2 5v4l-2.6 1.2V8.5z"
-									fill="none"
-									stroke="currentColor"
-									strokeWidth="1.5"
-									strokeLinejoin="round"
-								/>
-							</svg>
-							<span>{textoToggle}</span>
-						</button>
+								<svg
+									width="16"
+									height="16"
+									viewBox="0 0 16 16"
+									aria-hidden="true"
+								>
+									<path
+										d="M2.5 3.5h11l-4.2 5v4l-2.6 1.2V8.5z"
+										fill="none"
+										stroke="currentColor"
+										strokeWidth="1.5"
+										strokeLinejoin="round"
+									/>
+								</svg>
+								<span>{textoToggle}</span>
+							</button>
+						)}
 					</div>
 				</div>
 			</header>
 			<div className={shell} id="cuerpo">
-				<section
-					className="rp-bar rp-side"
-					id="filtros"
-					aria-label={lateral?.etiqueta ?? "Filtros"}
-					tabIndex={-1}
-					ref={hoja}
-				>
-					{lateral ? (
-						lateral.contenido
-					) : (
-						<PanelFiltros
-							filtros={filtros}
-							segmentos={datos.segmentos ?? []}
-							filtradas={datos.filtradas ?? 0}
-							actualizar={actualizar}
-						/>
-					)}
-					<div className="rp-side-foot">
-						<button
-							type="button"
-							className="rp-pill rp-primary"
-							onClick={() => {
-								panel.cerrar();
-								toggle.current?.focus();
-							}}
-						>
-							Ver resultados
-						</button>
-					</div>
-				</section>
+				{sinPanel ? null : (
+					<section
+						className="rp-bar rp-side"
+						id="filtros"
+						aria-label={lateral?.etiqueta ?? "Filtros"}
+						tabIndex={-1}
+						ref={hoja}
+					>
+						{lateral ? (
+							lateral.contenido
+						) : (
+							<PanelFiltros
+								filtros={filtros}
+								segmentos={datos.segmentos ?? []}
+								filtradas={datos.filtradas ?? 0}
+								actualizar={actualizar}
+							/>
+						)}
+						<div className="rp-side-foot">
+							<button
+								type="button"
+								className="rp-pill rp-primary"
+								onClick={() => {
+									panel.cerrar();
+									toggle.current?.focus();
+								}}
+							>
+								Ver resultados
+							</button>
+						</div>
+					</section>
+				)}
 				<main className="rp-main" id="contenido">
 					<div className="rp-wrap">
 						{vacio ? (

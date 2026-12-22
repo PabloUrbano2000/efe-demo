@@ -584,3 +584,62 @@ body {
 		justify-content: center;
 	}
 }
+
+/* Glosario: "Ver en Detalle" es un enlace (en el original, un botón). */
+.rp a.gl-ver {
+	display: inline-block;
+}
+
+/* (i) junto al estado en Detalle y Constructor: descripción de la hoja
+   Glosario en un popover, con "Ver glosario". */
+.rp .gl-i {
+	display: inline-grid;
+	place-items: center;
+	width: 16px;
+	height: 16px;
+	margin-left: -2px;
+	padding: 0;
+	border: 1px solid var(--line);
+	border-radius: 50%;
+	background: #fff;
+	color: var(--label);
+	font:
+		italic 600 10px / 1 Georgia,
+		serif;
+	cursor: pointer;
+}
+.rp .gl-i:hover,
+.rp .gl-i:focus-visible {
+	border-color: var(--label);
+	color: var(--navy);
+}
+.rp .gl-pop {
+	box-sizing: border-box;
+	position: fixed;
+	inset: auto;
+	margin: 0;
+	width: min(280px, calc(100vw - 16px));
+	padding: 10px 12px;
+	border: 1px solid var(--line);
+	border-left: 4px solid var(--dot);
+	border-radius: 0 10px 10px 0;
+	background: #fff;
+	box-shadow: 0 8px 24px rgba(0, 40, 73, 0.14);
+	color: var(--navy);
+	white-space: normal;
+}
+.rp .gl-pop b {
+	font-size: 13px;
+	font-weight: 600;
+}
+.rp .gl-pop p {
+	margin: 2px 0 6px;
+	font-size: 12.5px;
+	line-height: 1.5;
+	color: #3d5568;
+}
+@media print {
+	.rp .gl-i {
+		display: none;
+	}
+}

@@ -2,6 +2,7 @@ import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 
 import reporteriaCss from "../styles/reporteria.css?url";
 import reporteriaAppCss from "../styles/reporteria-app.css?url";
+import reporteriaGlosarioCss from "../styles/reporteria-glosario.css?url";
 import appCss from "../styles.css?url";
 
 export const Route = createRootRoute({
@@ -15,6 +16,7 @@ export const Route = createRootRoute({
 		links: [
 			{ rel: "stylesheet", href: appCss },
 			{ rel: "stylesheet", href: reporteriaCss },
+			{ rel: "stylesheet", href: reporteriaGlosarioCss },
 			{ rel: "stylesheet", href: reporteriaAppCss },
 		],
 	}),

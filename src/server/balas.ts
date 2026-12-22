@@ -6,7 +6,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { desc } from "drizzle-orm";
 import { z } from "zod";
 import { conDb, type Database } from "#/db";
-import { cargas, registros, tareas } from "#/db/schema";
+import { cargas, glosario, registros, tareas } from "#/db/schema";
 import {
 	type Col,
 	type Colf,
@@ -264,6 +264,8 @@ export type Detalle = Marco & {
 	pre: number;
 	sin: number;
 	filas: FilaDetalle[];
+	// Estado → descripción de la hoja Glosario, para el (i) junto al estado.
+	glosario: Record<string, string>;
 };
 
 // Registros por estado y su porcentaje (cálculo "por_estado" del original): un
@@ -288,7 +290,15 @@ export const obtenerDetalle = createServerFn({ method: "GET" })
 	.handler(
 		async ({ data: f }): Promise<Detalle> =>
 			conDb(async (db) => {
-				const { filas, ts, carga } = await datosHoja(db);
+				const [{ filas, ts, carga }, glo] = await Promise.all([
+					datosHoja(db),
+					db
+						.select({
+							estado: glosario.estado,
+							descripcion: glosario.descripcion,
+						})
+						.from(glosario),
+				]);
 				const vista = ordenar(filtrar(filas, f), f.ord);
 				const est = porEstado(vista);
 				const n = (e: string) => est.find((x) => x.estado === e)?.n ?? 0;
@@ -304,6 +314,11 @@ export const obtenerDetalle = createServerFn({ method: "GET" })
 					filas: vista
 						.slice(0, LIMITE)
 						.map((r) => ({ ...r, info: ts.porFila.get(r.fila) ?? null })),
+					glosario: Object.fromEntries(
+						glo
+							.filter((g) => !esVacio(g.descripcion ?? ""))
+							.map((g) => [g.estado, g.descripcion as string]),
+					),
 				};
 			}),
 	);
@@ -536,5 +551,89 @@ export const obtenerTareas = createServerFn({ method: "GET" })
 				};
 			}),
 	);
+
+// --- Glosario --------------------------------------------------------------------
+
+// Un estado del glosario (calc "glosario_estados" del original).
+export type EstadoGlosario = {
+	// Posición en la hoja Glosario.
+	orden: number;
+	// Nombre a mostrar ("Sin estado" para "-" o vacío).
+	estado: string;
+	// Valor del filtro Estado de Detalle ("__vacio" = "-" o vacío).
+	clave: string;
+	descripcion: string;
+	// 1..N entre los estados con descripción; null si no es paso del recorrido
+	// (Sin estado o estados que no están en la hoja Glosario).
+	paso: number | null;
+	total: number;
+	// Registros de Reqs_instalados_V1 con ese estado hoy.
+	n: number;
+	// Está en Reqs_instalados_V1 pero no en la hoja Glosario.
+	fuera: boolean;
+};
+export type Glosario = Pick<Marco, "carga" | "hoja"> & {
+	estados: EstadoGlosario[];
+};
+
+export const obtenerGlosario = createServerFn({ method: "GET" }).handler(
+	async (): Promise<Glosario> =>
+		conDb(async (db) => {
+			const [{ filas, carga }, hoja] = await Promise.all([
+				datosHoja(db),
+				db.select().from(glosario).orderBy(glosario.orden),
+			]);
+			const n = new Map<string, number>();
+			for (const r of filas) {
+				const k = esVacio(r.estado) ? "__vacio" : r.estado.trim();
+				n.set(k, (n.get(k) ?? 0) + 1);
+			}
+			const conPaso = hoja.filter(
+				(g) => !esVacio(g.estado) && !esVacio(g.descripcion ?? ""),
+			);
+			const total = conPaso.length;
+			const estados: EstadoGlosario[] = [];
+			// "Sin estado": la fila "-" de la hoja si la tiene, si no se agrega.
+			const vacia = hoja.find((g) => esVacio(g.estado));
+			estados.push({
+				orden: vacia?.orden ?? 0,
+				estado: "Sin estado",
+				clave: "__vacio",
+				descripcion: vacia?.descripcion ?? "",
+				paso: null,
+				total,
+				n: n.get("__vacio") ?? 0,
+				fuera: false,
+			});
+			for (const g of hoja) {
+				if (esVacio(g.estado)) continue;
+				const i = conPaso.indexOf(g);
+				estados.push({
+					orden: g.orden,
+					estado: g.estado,
+					clave: g.estado,
+					descripcion: g.descripcion ?? "",
+					paso: i >= 0 ? i + 1 : null,
+					total,
+					n: n.get(g.estado) ?? 0,
+					fuera: false,
+				});
+			}
+			const enHoja = new Set(estados.map((e) => e.clave));
+			for (const [clave, cuantos] of n)
+				if (!enHoja.has(clave))
+					estados.push({
+						orden: hoja.length + estados.length,
+						estado: clave,
+						clave,
+						descripcion: "",
+						paso: null,
+						total,
+						n: cuantos,
+						fuera: true,
+					});
+			return { carga, hoja: filas.length, estados };
+		}),
+);
 
 export type { Colf };

@@ -6,7 +6,6 @@ import {
 	COLS,
 	type Col,
 	columnasVisibles,
-	EST_COLOR,
 	esVacio,
 	FECHAS_COLS,
 	type Filtros,
@@ -25,6 +24,7 @@ import {
 	LIMITE,
 } from "#/server/balas";
 import { BarraH } from "./BarraH";
+import { EstadoConInfo } from "./EstadoConInfo";
 import { EnlaceSol } from "./Ficha";
 
 type Props = {
@@ -89,7 +89,11 @@ export function Detalle({ datos, filtros, cols, actualizar, setCols }: Props) {
 								))}
 							</tr>
 						</thead>
-						<Cuerpo filas={datos.filas} cols={visibles} />
+						<Cuerpo
+							filas={datos.filas}
+							cols={visibles}
+							glosario={datos.glosario}
+						/>
 					</table>
 				</div>
 			</div>
@@ -143,7 +147,15 @@ const tTxt = (info: { n: number; pend: number }) =>
 		? `${info.pend} de ${info.n} pendiente${info.pend > 1 ? "s" : ""}`
 		: `${info.n} concluida${info.n > 1 ? "s" : ""}`;
 
-function Cuerpo({ filas, cols }: { filas: FilaDetalle[]; cols: Col[] }) {
+function Cuerpo({
+	filas,
+	cols,
+	glosario,
+}: {
+	filas: FilaDetalle[];
+	cols: Col[];
+	glosario: Record<string, string>;
+}) {
 	const [abiertas, setAbiertas] = useState<Set<string>>(new Set());
 	if (!filas.length)
 		return (
@@ -177,6 +189,7 @@ function Cuerpo({ filas, cols }: { filas: FilaDetalle[]; cols: Col[] }) {
 									r={r}
 									abierta={abierta}
 									onTareas={() => alternar(r.fila)}
+									glosario={glosario}
 								/>
 							))}
 						</tr>
@@ -199,11 +212,13 @@ function Celda({
 	r,
 	abierta,
 	onTareas,
+	glosario,
 }: {
 	k: Col;
 	r: FilaDetalle;
 	abierta: boolean;
 	onTareas: () => void;
+	glosario: Record<string, string>;
 }) {
 	if (k === "tareas") {
 		const info = r.info;
@@ -240,12 +255,7 @@ function Celda({
 	if (k === "estado" && v)
 		return (
 			<td>
-				<span
-					className="rp-st"
-					style={{ "--c": EST_COLOR[v] ?? "#a9b6c2" } as React.CSSProperties}
-				>
-					{v}
-				</span>
+				<EstadoConInfo estado={v} descripcion={glosario[v.trim()]} />
 			</td>
 		);
 	if (k === "id_solicitud" && !esVacio(v))

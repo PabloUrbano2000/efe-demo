@@ -47,6 +47,13 @@ export type TareaExcel = {
 
 export type ValorLista = { lista: Lista; valor: string; orden: number };
 
+// Una fila de la hoja Glosario: el estado (tal cual, "-" incluido) y qué significa.
+export type EntradaGlosario = {
+	estado: string;
+	descripcion: string | null;
+	orden: number;
+};
+
 // Algo del Excel que no entra tal cual: se informa y la fila sigue (o se omite).
 export type Observacion = { hoja: string; fila: number; texto: string };
 
@@ -56,6 +63,9 @@ export type LibroBalas = {
 	registros: RegistroExcel[];
 	tareas: TareaExcel[];
 	listas: ValorLista[];
+	// false si el archivo no trae la hoja Glosario: el glosario cargado no se toca.
+	conGlosario: boolean;
+	glosario: EntradaGlosario[];
 	observaciones: Observacion[];
 };
 
@@ -371,6 +381,42 @@ function leerListas(libro: Workbook) {
 	return valores;
 }
 
+// Hoja Glosario: la fila con la cabecera "Estados" y, en la columna siguiente,
+// la descripción. Se toman en el orden de la hoja (es el recorrido).
+function leerGlosario(libro: Workbook, observaciones: Observacion[]) {
+	const ws = hoja(libro, "Glosario");
+	let cab: ReturnType<typeof cabeceras>;
+	try {
+		cab = cabeceras(ws, "estados");
+	} catch {
+		cab = cabeceras(ws, "estado");
+	}
+	const colEstado =
+		cab.cols.get("estados") ?? (cab.cols.get("estado") as number);
+	const entradas: EntradaGlosario[] = [];
+	const vistos = new Set<string>();
+	for (let n = cab.fila + 1; n <= ws.rowCount; n++) {
+		const fila = ws.getRow(n);
+		const estado = celda(fila.getCell(colEstado).value);
+		if (!estado) continue;
+		if (vistos.has(estado)) {
+			observaciones.push({
+				hoja: ws.name,
+				fila: n,
+				texto: `El estado "${estado}" está repetido; se toma la primera vez.`,
+			});
+			continue;
+		}
+		vistos.add(estado);
+		entradas.push({
+			estado,
+			descripcion: texto(fila.getCell(colEstado + 1).value),
+			orden: entradas.length + 1,
+		});
+	}
+	return entradas;
+}
+
 // Abre el .xlsx con ExcelJS. Antes quita, en una copia en memoria, los filtros
 // guardados en las tablas de Excel (<filterColumn>): ExcelJS no entiende los
 // filtros por fecha (dateGroupItem) y se cae al leer. El archivo no cambia.
@@ -413,5 +459,15 @@ export function leerLibroBalas(libro: Workbook): LibroBalas {
 		}
 	}
 	const listas = buscarHoja(libro, "Listas") ? leerListas(libro) : [];
-	return { conTareas, registros, tareas, listas, observaciones };
+	const conGlosario = !!buscarHoja(libro, "Glosario");
+	const glosario = conGlosario ? leerGlosario(libro, observaciones) : [];
+	return {
+		conTareas,
+		registros,
+		tareas,
+		listas,
+		conGlosario,
+		glosario,
+		observaciones,
+	};
 }

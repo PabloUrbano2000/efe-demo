@@ -9,7 +9,14 @@ import { createServerFn } from "@tanstack/react-start";
 import { desc, sql } from "drizzle-orm";
 import { z } from "zod";
 import { conDb, type Database, type Transaccion } from "#/db";
-import { cargas, LISTAS, listas, registros, tareas } from "#/db/schema";
+import {
+	cargas,
+	glosario,
+	LISTAS,
+	listas,
+	registros,
+	tareas,
+} from "#/db/schema";
 import { isoDMY, lbl, TS_LBL } from "#/lib/balas";
 import type { Carga } from "#/server/balas";
 
@@ -75,8 +82,18 @@ const archivoSchema = z.object({
 			orden: z.number().int(),
 		}),
 	),
+	// Hoja Glosario; si el archivo no la trae, el glosario cargado no se toca.
+	conGlosario: z.boolean(),
+	glosario: z.array(
+		z.object({
+			estado: z.string().min(1),
+			descripcion: txt,
+			orden: z.number().int(),
+		}),
+	),
 });
 type Archivo = z.infer<typeof archivoSchema>;
+type GlosarioArchivo = Archivo["glosario"][number];
 type RegistroArchivo = Archivo["registros"][number];
 type TareaArchivo = Archivo["tareas"][number];
 
@@ -147,6 +164,8 @@ export type Comparacion = {
 	registros: DifTabla;
 	tareas: DifTabla;
 	listas: { nuevos: string[]; faltan: string[] };
+	// null si el archivo no trae la hoja Glosario.
+	glosario: DifTabla | null;
 	hayCambios: boolean;
 };
 
@@ -165,7 +184,7 @@ const unir = (...xs: (string | null | undefined)[]) =>
 	xs.filter((x) => x && !/^-+$/.test(x.trim())).join(" · ");
 
 function comparar<
-	F extends Record<string, unknown> & { flagEliminado: boolean | null },
+	F extends Record<string, unknown> & { flagEliminado?: boolean | null },
 >(
 	archivo: F[],
 	base: F[],
@@ -243,10 +262,11 @@ async function compararCon(
 	db: Database | Transaccion,
 	data: Archivo,
 ): Promise<Comparacion> {
-	const [regs, tars, lis, [ultima]] = await Promise.all([
+	const [regs, tars, lis, glo, [ultima]] = await Promise.all([
 		db.select().from(registros),
 		db.select().from(tareas),
 		db.select().from(listas),
+		db.select().from(glosario),
 		db.select({ id: cargas.id }).from(cargas).orderBy(desc(cargas.id)).limit(1),
 	]);
 	const dr = comparar<RegistroArchivo>(
@@ -263,6 +283,15 @@ async function compararCon(
 		CAMPOS_TAR,
 		(t) => unir(t.solicitud ?? "Sin SOL", t.equipo, t.tarea),
 	);
+	const dg = data.conGlosario
+		? comparar<GlosarioArchivo>(
+				data.glosario,
+				glo,
+				(g) => g.estado,
+				{ descripcion: "Descripción", orden: "Orden en la hoja" },
+				(g) => g.descripcion ?? "Sin descripción",
+			)
+		: null;
 	const clave = (l: { lista: string; valor: string }) =>
 		`${l.lista}: ${l.valor}`;
 	const lisBase = new Set(lis.map(clave));
@@ -278,8 +307,9 @@ async function compararCon(
 		registros: dr,
 		tareas: dt,
 		listas: ln,
+		glosario: dg,
 		hayCambios:
-			[dr, dt].some(
+			[dr, dt, ...(dg ? [dg] : [])].some(
 				(d) =>
 					d.nuevos.length +
 						d.cambiados.length +
@@ -304,6 +334,8 @@ export type Aplicado = Carga & {
 	tareasActualizadas: number;
 	tareasEliminadas: number;
 	tareasReactivadas: number;
+	glosarioNuevos: number;
+	glosarioActualizados: number;
 };
 
 async function enLotes<T>(filas: T[], fn: (lote: T[]) => Promise<unknown>) {
@@ -374,6 +406,26 @@ export const cargarExcel = createServerFn({ method: "POST" })
 									},
 								}),
 					);
+					// Glosario: estados nuevos o con descripción u orden distintos.
+					if (c.glosario) {
+						const gEscribir = new Set([
+							...ids(c.glosario, "nuevos"),
+							...ids(c.glosario, "cambiados"),
+						]);
+						const filas = data.glosario.filter((g) => gEscribir.has(g.estado));
+						if (filas.length)
+							await tx
+								.insert(glosario)
+								.values(filas)
+								.onConflictDoUpdate({
+									target: glosario.estado,
+									set: {
+										descripcion: sql`excluded.descripcion`,
+										orden: sql`excluded.orden`,
+										actualizadoEn: sql`now()`,
+									},
+								});
+					}
 					await enLotes(data.listas, (l) =>
 						tx
 							.insert(listas)
@@ -405,6 +457,8 @@ export const cargarExcel = createServerFn({ method: "POST" })
 						tareasActualizadas: c.tareas.cambiados.length,
 						tareasEliminadas: c.tareas.eliminados.length,
 						tareasReactivadas: c.tareas.reactivados.length,
+						glosarioNuevos: c.glosario?.nuevos.length ?? 0,
+						glosarioActualizados: c.glosario?.cambiados.length ?? 0,
 					};
 				}),
 			),

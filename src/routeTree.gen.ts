@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ConstructorRouteImport } from './routes/constructor'
+import { Route as GlosarioRouteImport } from './routes/glosario'
 import { Route as ResumenRouteImport } from './routes/resumen'
 import { Route as TareasRouteImport } from './routes/tareas'
 
@@ -22,6 +23,11 @@ const IndexRoute = IndexRouteImport.update({
 const ConstructorRoute = ConstructorRouteImport.update({
   id: '/constructor',
   path: '/constructor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GlosarioRoute = GlosarioRouteImport.update({
+  id: '/glosario',
+  path: '/glosario',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResumenRoute = ResumenRouteImport.update({
@@ -38,12 +44,14 @@ const TareasRoute = TareasRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/constructor': typeof ConstructorRoute
+  '/glosario': typeof GlosarioRoute
   '/resumen': typeof ResumenRoute
   '/tareas': typeof TareasRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/constructor': typeof ConstructorRoute
+  '/glosario': typeof GlosarioRoute
   '/resumen': typeof ResumenRoute
   '/tareas': typeof TareasRoute
 }
@@ -51,20 +59,22 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/constructor': typeof ConstructorRoute
+  '/glosario': typeof GlosarioRoute
   '/resumen': typeof ResumenRoute
   '/tareas': typeof TareasRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/constructor' | '/resumen' | '/tareas'
+  fullPaths: '/' | '/constructor' | '/glosario' | '/resumen' | '/tareas'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/constructor' | '/resumen' | '/tareas'
-  id: '__root__' | '/' | '/constructor' | '/resumen' | '/tareas'
+  to: '/' | '/constructor' | '/glosario' | '/resumen' | '/tareas'
+  id: '__root__' | '/' | '/constructor' | '/glosario' | '/resumen' | '/tareas'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ConstructorRoute: typeof ConstructorRoute
+  GlosarioRoute: typeof GlosarioRoute
   ResumenRoute: typeof ResumenRoute
   TareasRoute: typeof TareasRoute
 }
@@ -83,6 +93,13 @@ declare module '@tanstack/react-router' {
       path: '/constructor'
       fullPath: '/constructor'
       preLoaderRoute: typeof ConstructorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/glosario': {
+      id: '/glosario'
+      path: '/glosario'
+      fullPath: '/glosario'
+      preLoaderRoute: typeof GlosarioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/resumen': {
@@ -105,6 +122,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ConstructorRoute: ConstructorRoute,
+  GlosarioRoute: GlosarioRoute,
   ResumenRoute: ResumenRoute,
   TareasRoute: TareasRoute,
 }

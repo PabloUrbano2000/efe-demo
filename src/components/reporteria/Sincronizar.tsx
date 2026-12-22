@@ -134,6 +134,34 @@ export function Sincronizar({
 								</li>
 							</ul>
 						</div>
+						{c.glosario ? (
+							<div className="sx-cifra">
+								<h3>Glosario</h3>
+								<ul>
+									<li
+										className={c.glosario.nuevos.length ? "nuevo" : undefined}
+									>
+										<b>{fmt(c.glosario.nuevos.length)}</b>{" "}
+										{c.glosario.nuevos.length === 1
+											? "estado nuevo"
+											: "estados nuevos"}
+									</li>
+									<li
+										className={
+											c.glosario.cambiados.length ? "cambia" : undefined
+										}
+									>
+										<b>{fmt(c.glosario.cambiados.length)}</b> con cambios
+									</li>
+									<li>
+										<b>{fmt(c.glosario.iguales)}</b> sin cambios
+									</li>
+									<li>
+										<b>{fmt(c.glosario.faltan.length)}</b> solo en la base
+									</li>
+								</ul>
+							</div>
+						) : null}
 					</div>
 
 					{!c.vacia ? (
@@ -194,6 +222,23 @@ export function Sincronizar({
 						filas={c.tareas.faltan}
 						nota="Ya no están en el Excel (pueden haberse limpiado del archivo) y se mantienen en la base tal como están. Para dar de baja uno, márcalo en el Excel con flag_eliminado = Sí."
 					/>
+					{c.glosario ? (
+						<>
+							<Seccion
+								titulo="Estados nuevos del glosario"
+								filas={c.glosario.nuevos}
+							/>
+							<Seccion
+								titulo="Estados del glosario con cambios"
+								filas={c.glosario.cambiados}
+							/>
+							<Seccion
+								titulo="Estados del glosario que solo están en la base"
+								filas={c.glosario.faltan}
+								nota="Ya no están en la hoja Glosario y se mantienen en la base tal como están."
+							/>
+						</>
+					) : null}
 					{!c.vacia && c.listas.nuevos.length + faltanLis ? (
 						<details className="sx-sec">
 							<summary>

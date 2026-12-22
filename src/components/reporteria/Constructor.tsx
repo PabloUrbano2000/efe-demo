@@ -10,7 +10,6 @@ import {
 	COLS,
 	type Col,
 	columnasVisibles,
-	EST_COLOR,
 	esVacio,
 	FECHAS_COLS,
 	type Filtros,
@@ -25,6 +24,7 @@ import { type Detalle, type FilaDetalle, LIMITE } from "#/server/balas";
 import { BarraH } from "./BarraH";
 import type { Busqueda } from "./busqueda";
 import { Encabezado } from "./Detalle";
+import { EstadoConInfo } from "./EstadoConInfo";
 import { EnlaceSol } from "./Ficha";
 
 // --- Reportes predeterminados (no se editan ni se borran) -------------------------
@@ -340,7 +340,11 @@ export function Constructor({
 									))}
 								</tr>
 							</thead>
-							<Cuerpo filas={datos.filas} cols={verCols} />
+							<Cuerpo
+								filas={datos.filas}
+								cols={verCols}
+								glosario={datos.glosario}
+							/>
 						</table>
 					</div>
 				</div>
@@ -349,7 +353,15 @@ export function Constructor({
 	);
 }
 
-function Cuerpo({ filas, cols }: { filas: FilaDetalle[]; cols: Col[] }) {
+function Cuerpo({
+	filas,
+	cols,
+	glosario,
+}: {
+	filas: FilaDetalle[];
+	cols: Col[];
+	glosario: Record<string, string>;
+}) {
 	if (!cols.length) return <tbody />;
 	if (!filas.length)
 		return (
@@ -370,16 +382,7 @@ function Cuerpo({ filas, cols }: { filas: FilaDetalle[]; cols: Col[] }) {
 						if (k === "estado" && v)
 							return (
 								<td key={k}>
-									<span
-										className="rp-st"
-										style={
-											{
-												"--c": EST_COLOR[v] ?? "#a9b6c2",
-											} as React.CSSProperties
-										}
-									>
-										{v}
-									</span>
+									<EstadoConInfo estado={v} descripcion={glosario[v.trim()]} />
 								</td>
 							);
 						if (k === "id_solicitud" && !esVacio(v))
