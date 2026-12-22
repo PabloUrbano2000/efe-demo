@@ -7,7 +7,7 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { EST_COLOR, fmt } from "#/lib/balas";
-import type { BusquedaGlosario } from "#/routes/glosario";
+import type { BusquedaGlosario } from "#/routes/_sesion/glosario";
 import type { EstadoGlosario } from "#/server/balas";
 
 // Fases que agrupan los estados de la hoja (comparación en minúsculas).

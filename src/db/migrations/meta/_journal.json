@@ -15,6 +15,13 @@
       "when": 1797965210818,
       "tag": "20261222184650_glosario",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797967420743,
+      "tag": "20261222192340_usuarios",
+      "breakpoints": true
     }
   ]
 }

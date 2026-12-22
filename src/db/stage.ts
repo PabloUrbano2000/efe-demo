@@ -1,4 +1,5 @@
-// Corre un script de base de datos (db:estado, db:migrate, db:importar) contra
+// Corre un script de base de datos (db:estado, db:migrate, db:importar,
+// db:usuario, db:contrasena) contra
 // la base de un stage de SST, tomando la conexión del secreto DatabaseUrl de ese
 // stage. La cadena no se escribe en ningún archivo ni se muestra: solo pasa como
 // DATABASE_URL al comando (dotenv no pisa una variable que ya existe).
@@ -7,11 +8,19 @@
 //   npm run db:stage -- production db:estado
 //   npm run db:stage -- production db:migrate
 //   npm run db:stage -- production db:importar -- "balas.xlsx" --revisar
+//   npm run db:stage -- production db:usuario -- correo Nombre Apellido admin
+//   npm run db:stage -- production db:contrasena -- correo
 
 import { execFileSync, spawnSync } from "node:child_process";
 
 const [stage, script, ...resto] = process.argv.slice(2);
-const permitidos = ["db:estado", "db:migrate", "db:importar"];
+const permitidos = [
+	"db:estado",
+	"db:migrate",
+	"db:importar",
+	"db:usuario",
+	"db:contrasena",
+];
 if (!stage || !script || !permitidos.includes(script)) {
 	console.error(
 		`Uso: npm run db:stage -- <stage> <${permitidos.join("|")}> [-- argumentos]`,

@@ -4,15 +4,18 @@ import {
 	porDefecto,
 	useActualizar,
 } from "#/components/reporteria/busqueda";
-import { Detalle } from "#/components/reporteria/Detalle";
+import {
+	Constructor,
+	useGuardados,
+	verReporte,
+} from "#/components/reporteria/Constructor";
 import { Marco } from "#/components/reporteria/Marco";
-import { COLS, columnasVisibles, lbl } from "#/lib/balas";
 import { obtenerDetalle, obtenerFilasExcel } from "#/server/balas";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_sesion/constructor")({
 	validateSearch: busquedaSchema,
 	search: { middlewares: [stripSearchParams(porDefecto)] },
-	// Mostrar u ocultar columnas no vuelve a pedir datos.
+	// El reporte elegido y las columnas visibles no cambian las filas.
 	loaderDeps: ({ search: { q, colf, fechaop, ord } }) => ({
 		q,
 		colf,
@@ -21,40 +24,44 @@ export const Route = createFileRoute("/")({
 	}),
 	loader: ({ deps }) => obtenerDetalle({ data: deps }),
 	head: () => ({
-		meta: [{ title: "Detalle de solicitudes | Solicitudes – Balas de plata" }],
+		meta: [{ title: "Constructor de Reportes | Solicitudes – Balas de plata" }],
 	}),
-	component: PaginaDetalle,
+	component: PaginaConstructor,
 });
 
-function PaginaDetalle() {
-	const { cols, rep: _rep, ...filtros } = Route.useSearch();
+function PaginaConstructor() {
+	const { cols, rep, ...filtros } = Route.useSearch();
 	const datos = Route.useLoaderData();
 	const actualizar = useActualizar();
+	const guardados = useGuardados();
 	return (
 		<Marco
-			pestana="detalle"
+			pestana="constructor"
 			datos={datos}
 			filtros={filtros}
 			actualizar={actualizar}
 			fuenteExcel={async () => {
-				const visibles = columnasVisibles(cols);
+				const { reporte, verCols, titulo } = verReporte(
+					rep,
+					guardados.lista,
+					cols,
+				);
 				return {
 					modo: "detalle",
-					nombre: "Detalle de solicitudes",
+					nombre: reporte.t,
 					rows: await obtenerFilasExcel({ data: filtros }),
-					cols: visibles,
-					heads: Object.fromEntries(visibles.map((k) => [k, lbl(k)])),
+					cols: verCols,
+					heads: Object.fromEntries(verCols.map((k) => [k, titulo(k)])),
 				};
 			}}
 		>
-			<Detalle
+			<Constructor
 				datos={datos}
 				filtros={filtros}
 				cols={cols}
+				rep={rep}
 				actualizar={actualizar}
-				setCols={(next) =>
-					actualizar({ cols: next.length === COLS.length ? undefined : next })
-				}
+				guardados={guardados}
 			/>
 		</Marco>
 	);

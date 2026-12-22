@@ -9,7 +9,7 @@ import { Resumen } from "#/components/reporteria/Resumen";
 import { columnasVisibles, lbl } from "#/lib/balas";
 import { obtenerFilasExcel, obtenerResumen } from "#/server/balas";
 
-export const Route = createFileRoute("/resumen")({
+export const Route = createFileRoute("/_sesion/resumen")({
 	validateSearch: busquedaSchema,
 	search: { middlewares: [stripSearchParams(porDefecto)] },
 	// El orden y las columnas visibles no cambian el resumen.

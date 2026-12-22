@@ -8,7 +8,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { desc, sql } from "drizzle-orm";
 import { z } from "zod";
-import { conDb, type Database, type Transaccion } from "#/db";
+import type { Database, Transaccion } from "#/db";
 import {
 	cargas,
 	glosario,
@@ -19,6 +19,7 @@ import {
 } from "#/db/schema";
 import { isoDMY, lbl, TS_LBL } from "#/lib/balas";
 import type { Carga } from "#/server/balas";
+import { conSesion } from "./acceso";
 
 const txt = z.string().nullable();
 const fecha = z
@@ -323,7 +324,7 @@ async function compararCon(
 // Muestra qué cambiaría el archivo, sin tocar la base.
 export const compararExcel = createServerFn({ method: "POST" })
 	.validator(archivoSchema)
-	.handler(({ data }) => conDb((db) => compararCon(db, data)));
+	.handler(({ data }) => conSesion("admin", (db) => compararCon(db, data)));
 
 export type Aplicado = Carga & {
 	nuevos: number;
@@ -351,7 +352,7 @@ export const cargarExcel = createServerFn({ method: "POST" })
 	)
 	.handler(
 		async ({ data }): Promise<Aplicado> =>
-			conDb((db) =>
+			conSesion("admin", (db) =>
 				db.transaction(async (tx) => {
 					// Una carga a la vez.
 					await tx.execute(sql`select pg_advisory_xact_lock(7210001)`);

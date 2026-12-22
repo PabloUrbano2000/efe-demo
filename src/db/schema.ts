@@ -3,12 +3,15 @@ import {
 	date,
 	index,
 	integer,
+	pgEnum,
 	pgTable,
 	serial,
 	text,
 	timestamp,
 	uniqueIndex,
+	uuid,
 } from "drizzle-orm/pg-core";
+import { ESTADOS_USUARIO, ROLES } from "#/lib/cuenta";
 
 // --- Balas de plata -----------------------------------------------------------
 // Copia columna por columna del Excel "balas de plata": hoja Reqs_instalados_V1
@@ -133,3 +136,41 @@ export const cargas = pgTable("cargas", {
 		.defaultNow()
 		.notNull(),
 });
+
+// --- Usuarios y sesiones ------------------------------------------------------
+// Acceso con correo y contraseña. Admin gestiona todo (carga el Excel y los
+// usuarios); lector solo lee. Un usuario bloqueado no puede entrar y pierde
+// sus sesiones.
+
+export const rolUsuario = pgEnum("rol_usuario", ROLES);
+export const estadoUsuario = pgEnum("estado_usuario", ESTADOS_USUARIO);
+
+export const usuarios = pgTable("usuarios", {
+	id: uuid("id").defaultRandom().primaryKey(),
+	nombre: text("nombre").notNull(),
+	apellido: text("apellido").notNull(),
+	// Siempre en minúsculas.
+	email: text("email").notNull().unique(),
+	// "pbkdf2-sha256$<iteraciones>$<sal>$<hash>" (ver src/lib/contrasena.ts).
+	contrasenaHash: text("contrasena_hash").notNull(),
+	rol: rolUsuario("rol").notNull().default("lector"),
+	estado: estadoUsuario("estado").notNull().default("activo"),
+	creadoEn: creadoEn(),
+	actualizadoEn: actualizadoEn(),
+});
+
+// Una fila por sesión abierta. La cookie lleva un token aleatorio; aquí se
+// guarda solo su SHA-256, así que la base no sirve para entrar.
+export const sesiones = pgTable(
+	"sesiones",
+	{
+		id: uuid("id").defaultRandom().primaryKey(),
+		usuarioId: uuid("usuario_id")
+			.notNull()
+			.references(() => usuarios.id, { onDelete: "cascade" }),
+		tokenHash: text("token_hash").notNull().unique(),
+		expiraEn: timestamp("expira_en", { withTimezone: true }).notNull(),
+		creadoEn: creadoEn(),
+	},
+	(t) => [index("sesiones_usuario_idx").on(t.usuarioId)],
+);

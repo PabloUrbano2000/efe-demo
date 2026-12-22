@@ -2,7 +2,8 @@
 // Descargar Excel, pestañas) y el panel de filtros a la derecha. Copia la
 // estructura y las clases de la web original para que se vea igual.
 
-import { Link, useRouter } from "@tanstack/react-router";
+import { getRouteApi, Link, useRouter } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	type Filtros,
@@ -11,6 +12,7 @@ import {
 	nFiltros,
 	tareasPorDefecto,
 } from "#/lib/balas";
+import { SIN_PERMISO } from "#/lib/cuenta";
 import type { FuenteLibro } from "#/lib/excel/descargar";
 import type { Carga, Marco as DatosMarco } from "#/server/balas";
 import {
@@ -19,9 +21,12 @@ import {
 	compararExcel,
 } from "#/server/sincronizar";
 import { porDefecto } from "./busqueda";
+import { MenuUsuario } from "./Cuenta";
 import { FichaAbierta } from "./Ficha";
 import { PanelFiltros } from "./PanelFiltros";
 import { type Revision, Sincronizar } from "./Sincronizar";
+
+const sesionApi = getRouteApi("/_sesion");
 
 // Al cambiar de pestaña se conserva la URL (filtros, reporte, filtros de
 // tareas) sin los parámetros que tienen su valor por defecto.
@@ -49,7 +54,7 @@ export type Pestana =
 	| "tareas"
 	| "glosario";
 
-const PESTANAS: { id: Pestana; to: string; t: string }[] = [
+export const PESTANAS: { id: Pestana; to: string; t: string }[] = [
 	{ id: "detalle", to: "/", t: "Detalle de solicitudes" },
 	{ id: "resumen", to: "/resumen", t: "Resumen ejecutivo" },
 	{ id: "constructor", to: "/constructor", t: "Constructor de Reportes" },
@@ -94,62 +99,74 @@ function useCargarArchivo() {
 	const [msg, setMsg] = useState<{ t: string; err?: boolean } | null>(null);
 	const [ocupado, setOcupado] = useState(false);
 	const [revision, setRevision] = useState<Revision | null>(null);
-	const cargar = useCallback(async (file: File | undefined) => {
-		if (!file) return;
-		if (!/\.(xlsx|xlsm)$/i.test(file.name)) {
-			setMsg({
-				t: `“${file.name}” no es un Excel .xlsx. Si es un .xls antiguo, ábrelo en Excel y guárdalo como .xlsx.`,
-				err: true,
-			});
-			return;
-		}
-		setMsg({ t: `Leyendo “${file.name}”…` });
-		setOcupado(true);
-		try {
-			const { abrirExcel, leerLibroBalas } = await import("#/lib/excel-balas");
-			let libro: ReturnType<typeof leerLibroBalas>;
-			try {
-				libro = leerLibroBalas(await abrirExcel(await file.arrayBuffer()));
-			} catch (e) {
-				const m = e instanceof Error ? e.message : "";
+	// useServerFn: si la sesión venció, el servidor responde con un redirect a
+	// /login y así el router lo sigue.
+	const comparar = useServerFn(compararExcel);
+	const aplicarExcel = useServerFn(cargarExcel);
+	const cargar = useCallback(
+		async (file: File | undefined) => {
+			if (!file) return;
+			if (!/\.(xlsx|xlsm)$/i.test(file.name)) {
 				setMsg({
-					t: m.startsWith("El archivo no tiene")
-						? m
-						: `“${file.name}” no se pudo abrir como Excel .xlsx. Ábrelo en Excel y guárdalo de nuevo como .xlsx.`,
+					t: `“${file.name}” no es un Excel .xlsx. Si es un .xls antiguo, ábrelo en Excel y guárdalo como .xlsx.`,
 					err: true,
 				});
 				return;
 			}
-			const archivo = {
-				archivo: file.name,
-				registros: libro.registros,
-				tareas: libro.tareas,
-				listas: libro.listas,
-				conGlosario: libro.conGlosario,
-				glosario: libro.glosario,
-			};
-			setMsg({ t: `Comparando “${file.name}” con lo que ya está cargado…` });
-			const comparacion = await compararExcel({ data: archivo });
-			setMsg(null);
-			setRevision({
-				archivo,
-				comparacion,
-				observaciones: libro.observaciones,
-				conTareas: libro.conTareas,
-			});
-		} catch (e) {
-			console.error(e);
-			setMsg({
-				t: `No se pudo leer “${file.name}”. Revisa que sea el Excel de balas de plata y vuelve a intentarlo.`,
-				err: true,
-			});
-		} finally {
-			setOcupado(false);
-		}
-	}, []);
+			setMsg({ t: `Leyendo “${file.name}”…` });
+			setOcupado(true);
+			try {
+				const { abrirExcel, leerLibroBalas } = await import(
+					"#/lib/excel-balas"
+				);
+				let libro: ReturnType<typeof leerLibroBalas>;
+				try {
+					libro = leerLibroBalas(await abrirExcel(await file.arrayBuffer()));
+				} catch (e) {
+					const m = e instanceof Error ? e.message : "";
+					setMsg({
+						t: m.startsWith("El archivo no tiene")
+							? m
+							: `“${file.name}” no se pudo abrir como Excel .xlsx. Ábrelo en Excel y guárdalo de nuevo como .xlsx.`,
+						err: true,
+					});
+					return;
+				}
+				const archivo = {
+					archivo: file.name,
+					registros: libro.registros,
+					tareas: libro.tareas,
+					listas: libro.listas,
+					conGlosario: libro.conGlosario,
+					glosario: libro.glosario,
+				};
+				setMsg({ t: `Comparando “${file.name}” con lo que ya está cargado…` });
+				const comparacion = await comparar({ data: archivo });
+				setMsg(null);
+				setRevision({
+					archivo,
+					comparacion,
+					observaciones: libro.observaciones,
+					conTareas: libro.conTareas,
+				});
+			} catch (e) {
+				console.error(e);
+				setMsg({
+					t:
+						e instanceof Error && e.message === SIN_PERMISO
+							? SIN_PERMISO
+							: `No se pudo leer “${file.name}”. Revisa que sea el Excel de balas de plata y vuelve a intentarlo.`,
+					err: true,
+				});
+			} finally {
+				setOcupado(false);
+			}
+		},
+		[comparar],
+	);
 	const aplicar = useCallback(async () => {
 		if (!revision) return;
-		const c = await cargarExcel({
+		const c = await aplicarExcel({
 			data: {
 				...revision.archivo,
 				version: revision.comparacion.version,
@@ -161,7 +178,7 @@ function useCargarArchivo() {
 			t: textoAplicado(c, revision.archivo.archivo, revision.conTareas),
 			err: !revision.conTareas,
 		});
-	}, [revision, router]);
+	}, [revision, router, aplicarExcel]);
 	const cancelar = useCallback(() => {
 		setRevision(null);
 		setMsg({ t: "Carga cancelada: no se cambió nada." });
@@ -271,6 +288,9 @@ export function Marco({
 }) {
 	const { cargar, msg, ocupado, revision, aplicar, cancelar } =
 		useCargarArchivo();
+	// Solo un admin carga el Excel; el lector no ve el botón ni puede arrastrarlo.
+	const { usuario } = sesionApi.useLoaderData();
+	const admin = usuario.rol === "admin";
 	const panel = usePanel();
 	const input = useRef<HTMLInputElement>(null);
 	const raiz = useRef<HTMLDivElement>(null);
@@ -302,6 +322,7 @@ export function Marco({
 
 	// Arrastrar el Excel a cualquier parte de la página
 	useEffect(() => {
+		if (!admin) return;
 		let cnt = 0;
 		const hayArchivo = (e: DragEvent) =>
 			[...(e.dataTransfer?.types ?? [])].includes("Files");
@@ -334,7 +355,7 @@ export function Marco({
 			window.removeEventListener("dragover", sobre);
 			window.removeEventListener("drop", suelta);
 		};
-	}, [cargar]);
+	}, [cargar, admin]);
 
 	// Escape cierra la hoja de filtros en celular
 	const { movil, abierto, cerrar } = panel;
@@ -395,6 +416,7 @@ export function Marco({
 								"Sin archivo cargado"
 							)}
 						</span>
+						<MenuUsuario />
 					</div>
 					<div className="rp-title">
 						<div>
@@ -407,7 +429,7 @@ export function Marco({
 						</div>
 						<div className="rp-dl">
 							<div className="rp-dl-btns">
-								{botonCargar("rp-pill rp-cargar")}
+								{admin ? botonCargar("rp-pill rp-cargar") : null}
 								<input
 									type="file"
 									ref={input}
@@ -543,7 +565,9 @@ export function Marco({
 					<div className="rp-wrap">
 						{vacio ? (
 							<SinArchivo
-								boton={botonCargar("rp-pill rp-primary rp-vacio-btn")}
+								boton={
+									admin ? botonCargar("rp-pill rp-primary rp-vacio-btn") : null
+								}
 								msg={msg}
 							/>
 						) : (
@@ -603,16 +627,29 @@ function SinArchivo({
 						/>
 					</svg>
 				</div>
-				<h2 id="vacio-t">Carga el Excel de solicitudes para empezar</h2>
-				<p>
-					Usa el archivo de balas de plata (.xlsx). El dashboard lee la hoja{" "}
-					<b>Reqs_instalados_V1</b> para las solicitudes y la hoja <b>Tareas</b>{" "}
-					para las tareas, enlazadas por <b>id_solicitud_equipo</b>.
-				</p>
-				{boton}
-				<p className="rp-vacio-sub">
-					También puedes arrastrar el archivo a esta página.
-				</p>
+				{boton ? (
+					<>
+						<h2 id="vacio-t">Carga el Excel de solicitudes para empezar</h2>
+						<p>
+							Usa el archivo de balas de plata (.xlsx). El dashboard lee la hoja{" "}
+							<b>Reqs_instalados_V1</b> para las solicitudes y la hoja{" "}
+							<b>Tareas</b> para las tareas, enlazadas por{" "}
+							<b>id_solicitud_equipo</b>.
+						</p>
+						{boton}
+						<p className="rp-vacio-sub">
+							También puedes arrastrar el archivo a esta página.
+						</p>
+					</>
+				) : (
+					<>
+						<h2 id="vacio-t">Todavía no hay un Excel cargado</h2>
+						<p>
+							Un administrador tiene que cargar el archivo de balas de plata.
+							Cuando lo haga, aquí vas a ver las solicitudes.
+						</p>
+					</>
+				)}
 				<p
 					className={`rp-vacio-msg${msg?.err ? " err" : ""}`}
 					aria-live="polite"

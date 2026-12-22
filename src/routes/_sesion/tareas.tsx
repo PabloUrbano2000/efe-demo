@@ -21,7 +21,7 @@ import { obtenerTareas } from "#/server/balas";
 const schema = busquedaSchema.extend(tareasSchema.shape);
 type BusquedaTareas = z.infer<typeof schema>;
 
-export const Route = createFileRoute("/tareas")({
+export const Route = createFileRoute("/_sesion/tareas")({
 	validateSearch: schema,
 	search: {
 		middlewares: [stripSearchParams({ ...porDefecto, ...tareasPorDefecto })],

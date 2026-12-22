@@ -1,220 +1,85 @@
-Welcome to your new TanStack Start app!
+# Solicitudes – Balas de plata
 
-# Getting Started
+Reportería para gerencia sobre el Excel "balas de plata" de Efectibank: Detalle de solicitudes, Resumen ejecutivo, Constructor de Reportes, Tareas y Glosario, con acceso por correo y contraseña. El Excel se carga desde el sitio con "Cargar Archivo" (solo administradores).
 
-To run this application:
+TanStack Start sobre Cloudflare Workers (desplegado con SST) y Postgres en Neon con Drizzle. Las decisiones de diseño y el modelo de datos están en [CLAUDE.md](CLAUDE.md).
 
-```bash
-npm install
-npm run dev
+## Puesta en marcha
+
+1. `npm install`
+2. Copia `.env.example` a `.env.local` y completa `DATABASE_URL` con la conexión de Neon. Las credenciales de Cloudflare (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_DEFAULT_ACCOUNT_ID`) van en `.env`.
+3. `npm run db:migrate` para crear las tablas.
+4. Crea tu usuario: `npm run db:usuario -- tu@correo.com Nombre Apellido admin`. La contraseña se muestra una sola vez.
+5. Levanta el sitio (ver abajo) y carga el Excel con "Cargar Archivo".
+
+No subas Excel reales al repositorio: tienen datos del banco.
+
+## Levantar el sitio en local
+
+```sh
+export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_Database="<el mismo valor que DATABASE_URL>"
+npx sst dev --stage dev
 ```
 
-# Building For Production
+Queda en http://localhost:3000. `npm run dev` solo no sirve: sin SST no hay configuración de Workers y todas las páginas dan 404. No escribas la conexión en un archivo; expórtala en la terminal.
 
-To build this application for production:
+## Scripts
 
-```bash
-npm run build
+Todos los de base de datos leen `DATABASE_URL` de `.env.local` (y si no está, de `.env`), salvo que se corran con `db:stage`.
+
+### Desarrollo y calidad
+
+| Script | Qué hace |
+|---|---|
+| `npm run check` | Biome: lint y formato. Para corregir: `npx biome check --write <archivos>`. |
+| `npm run lint` / `npm run format` | Solo lint o solo formato. |
+| `npm run build` | Compila el sitio (lo hace también el despliegue). |
+| `npx tsc --noEmit` | Revisa los tipos (no tiene script propio). |
+
+### Base de datos
+
+| Script | Qué hace |
+|---|---|
+| `npm run db:estado` | Muestra las tablas con cuántas filas tienen, los enums y las migraciones aplicadas. Solo lee. |
+| `npm run db:migrate` | Aplica las migraciones pendientes de `src/db/migrations/`. |
+| `npm run db:generate -- --name <cambio>` | Genera una migración a partir de los cambios en `src/db/schema.ts`. Nunca se escriben migraciones a mano ni se usa `push`; revisa con `npx drizzle-kit check`. |
+| `npm run db:studio` | Abre Drizzle Studio para mirar la base. |
+| `npm run db:importar -- <ruta.xlsx> [--revisar]` | Carga el Excel desde la terminal. Solo agrega lo que falta: no actualiza ni borra (para eso está "Cargar Archivo" en el sitio). Con `--revisar` solo lee el archivo y muestra lo que cargaría. |
+
+### Usuarios
+
+| Script | Qué hace |
+|---|---|
+| `npm run db:usuario -- <correo> <Nombre> <Apellido> [admin\|lector]` | Crea un usuario (por defecto admin). Sirve para el primer administrador, cuando todavía nadie puede entrar a la pantalla Usuarios. Genera una contraseña y la muestra una sola vez. |
+| `npm run db:contrasena -- <correo>` | Asigna una contraseña a un usuario que ya existe. La pide dos veces sin mostrarla, la guarda y cierra las sesiones abiertas de ese usuario. Si estaba bloqueado, sigue bloqueado (se activa en Usuarios). |
+
+Para usar una contraseña elegida en vez de una generada, o para correrlos sin una terminal interactiva, pásala en la variable `CONTRASENA` (mínimo 8 caracteres). No va como argumento, para que no quede en el historial ni en la lista de procesos, y el script no la muestra:
+
+```sh
+CONTRASENA='…' npm run db:usuario -- ana@efectibank.com Ana Pérez lector
 ```
 
-## Styling
+En el sitio, un administrador también crea usuarios, los bloquea y resetea contraseñas desde Usuarios. Cada uno cambia la suya en Mi perfil.
 
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
+### Contra otro stage (producción)
 
-### Removing Tailwind CSS
+`npm run db:stage -- <stage> <script> [-- argumentos]` corre `db:estado`, `db:migrate`, `db:importar`, `db:usuario` o `db:contrasena` contra la base de ese stage de SST. La conexión sale del secreto `DatabaseUrl` del stage; no se escribe en ningún archivo ni se muestra.
 
-If you prefer not to use Tailwind CSS:
-
-1. Remove the demo pages in `src/routes/demo/`
-2. Replace the Tailwind import in `src/styles.css` with your own styles
-3. Remove `tailwindcss()` from the plugins array in `vite.config.ts`
-4. Remove `@tailwindcss/vite` and `tailwindcss` from `package.json`
-
-## Linting & Formatting
-
-This project uses [Biome](https://biomejs.dev/) for linting and formatting. The following scripts are available:
-
-
-```bash
-npm run lint
-npm run format
-npm run check
+```sh
+npm run db:stage -- production db:estado
+npm run db:stage -- production db:migrate
+npm run db:stage -- production db:usuario -- ana@efectibank.com Ana Pérez lector
+npm run db:stage -- production db:contrasena -- ana@efectibank.com
 ```
 
+Antes de migrar producción, mira el estado con `db:estado`.
 
-## Deploy to Cloudflare Workers
+## Desplegar
 
-This project uses the Cloudflare Vite plugin (configured in `vite.config.ts`) and `wrangler.jsonc`:
-
-1. Install Wrangler: `npm install -g wrangler`
-2. Authenticate: `wrangler login`
-3. Deploy: `npx wrangler deploy`
-
-For production env vars, run `wrangler secret put MY_VAR` for each secret listed in `.env.example`. Public (non-secret) vars go in `wrangler.jsonc` under `vars`.
-
-KV, D1, R2, and Durable Object bindings are configured in `wrangler.jsonc` — see https://developers.cloudflare.com/workers/wrangler/configuration/.
-
-
-## Shadcn
-
-Add components using the latest version of [Shadcn](https://ui.shadcn.com/).
-
-```bash
-pnpm dlx shadcn@latest add button
+```sh
+npx sst deploy --stage production
 ```
 
+Despliega lo que hay en la carpeta, esté o no en un commit. Si la versión trae una migración nueva, aplícala antes con `npm run db:stage -- production db:migrate`. Después del despliegue, recarga el sitio por completo (Cmd+Shift+R) para no quedarte con CSS viejo.
 
-
-## Routing
-
-This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
-
-### Adding A Route
-
-To add a new route to your application just add a new file in the `./src/routes` directory.
-
-TanStack will automatically generate the content of the route file for you.
-
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
-
-```tsx
-import { Link } from "@tanstack/react-router";
-```
-
-Then anywhere in your JSX you can use it like so:
-
-```tsx
-<Link to="/about">About</Link>
-```
-
-This will create a link that will navigate to the `/about` route.
-
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you render `{children}` in the `shellComponent`.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'My App' },
-    ],
-  }),
-  shellComponent: ({ children }) => (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <header>
-          <nav>
-            <Link to="/">Home</Link>
-            <Link to="/about">About</Link>
-          </nav>
-        </header>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  ),
-})
-```
-
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
-
-## Server Functions
-
-TanStack Start provides server functions that allow you to write server-side code that seamlessly integrates with your client components.
-
-```tsx
-import { createServerFn } from '@tanstack/react-start'
-
-const getServerTime = createServerFn({
-  method: 'GET',
-}).handler(async () => {
-  return new Date().toISOString()
-})
-
-// Use in a component
-function MyComponent() {
-  const [time, setTime] = useState('')
-  
-  useEffect(() => {
-    getServerTime().then(setTime)
-  }, [])
-  
-  return <div>Server time: {time}</div>
-}
-```
-
-## API Routes
-
-You can create API routes by using the `server` property in your route definitions:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-import { json } from '@tanstack/react-start'
-
-export const Route = createFileRoute('/api/hello')({
-  server: {
-    handlers: {
-      GET: () => json({ message: 'Hello, World!' }),
-    },
-  },
-})
-```
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-
-export const Route = createFileRoute('/people')({
-  loader: async () => {
-    const response = await fetch('https://swapi.dev/api/people')
-    return response.json()
-  },
-  component: PeopleComponent,
-})
-
-function PeopleComponent() {
-  const data = Route.useLoaderData()
-  return (
-    <ul>
-      {data.results.map((person) => (
-        <li key={person.name}>{person.name}</li>
-      ))}
-    </ul>
-  )
-}
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-
-# Demo files
-
-Files prefixed with `demo` can be safely deleted. They are there to provide a starting point for you to play around with the features you've installed.
-
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
-
-For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
+La conexión de cada stage se define una vez con `npx sst secret set DatabaseUrl "postgresql://…" --stage <stage>`.

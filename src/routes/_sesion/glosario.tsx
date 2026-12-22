@@ -18,7 +18,7 @@ const schema = busquedaSchema.extend(tareasSchema.shape).extend({
 });
 export type BusquedaGlosario = z.infer<typeof schema>;
 
-export const Route = createFileRoute("/glosario")({
+export const Route = createFileRoute("/_sesion/glosario")({
 	validateSearch: schema,
 	search: {
 		middlewares: [

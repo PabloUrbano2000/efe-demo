@@ -5,7 +5,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { desc } from "drizzle-orm";
 import { z } from "zod";
-import { conDb, type Database } from "#/db";
+import type { Database } from "#/db";
 import { cargas, glosario, registros, tareas } from "#/db/schema";
 import {
 	type Col,
@@ -33,6 +33,7 @@ import {
 	tsKey,
 	tsPend,
 } from "#/lib/balas";
+import { conSesion } from "./acceso";
 
 // --- De la base a texto de hoja ------------------------------------------------
 
@@ -289,7 +290,7 @@ export const obtenerDetalle = createServerFn({ method: "GET" })
 	.validator(filtrosSchema)
 	.handler(
 		async ({ data: f }): Promise<Detalle> =>
-			conDb(async (db) => {
+			conSesion("lector", async (db) => {
 				const [{ filas, ts, carga }, glo] = await Promise.all([
 					datosHoja(db),
 					db
@@ -328,7 +329,7 @@ export const obtenerFilasExcel = createServerFn({ method: "GET" })
 	.validator(filtrosSchema)
 	.handler(
 		async ({ data: f }): Promise<Fila[]> =>
-			conDb(async (db) => {
+			conSesion("lector", async (db) => {
 				const { filas } = await datosHoja(db);
 				return ordenar(filtrar(filas, f), f.ord);
 			}),
@@ -348,7 +349,7 @@ export const obtenerFicha = createServerFn({ method: "GET" })
 	.validator(z.string().trim().min(1).max(100))
 	.handler(
 		async ({ data: sol }): Promise<Ficha> =>
-			conDb(async (db) => {
+			conSesion("lector", async (db) => {
 				const { filas, ts } = await datosHoja(db);
 				const propias = filas
 					.filter((r) => r.id_solicitud.trim() === sol)
@@ -423,7 +424,7 @@ export const obtenerResumen = createServerFn({ method: "GET" })
 	.validator(filtrosSchema)
 	.handler(
 		async ({ data: f }): Promise<Resumen> =>
-			conDb(async (db) => {
+			conSesion("lector", async (db) => {
 				const { filas, carga } = await datosHoja(db);
 				const vista = filtrar(filas, f);
 				const equipoEstado = new Map<string, number>();
@@ -468,7 +469,7 @@ export const obtenerTareas = createServerFn({ method: "GET" })
 	.validator(tareasSchema)
 	.handler(
 		async ({ data: f }): Promise<Tareas> =>
-			conDb(async (db) => {
+			conSesion("lector", async (db) => {
 				const [regs, tars, [ultima]] = await Promise.all([
 					db
 						.select({
@@ -578,7 +579,7 @@ export type Glosario = Pick<Marco, "carga" | "hoja"> & {
 
 export const obtenerGlosario = createServerFn({ method: "GET" }).handler(
 	async (): Promise<Glosario> =>
-		conDb(async (db) => {
+		conSesion("lector", async (db) => {
 			const [{ filas, carga }, hoja] = await Promise.all([
 				datosHoja(db),
 				db.select().from(glosario).orderBy(glosario.orden),

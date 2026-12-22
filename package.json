@@ -18,6 +18,8 @@
     "db:studio": "drizzle-kit studio",
     "db:importar": "tsx src/db/seed/balas.ts",
     "db:estado": "tsx src/db/estado.ts",
+    "db:usuario": "tsx src/db/usuario.ts",
+    "db:contrasena": "tsx src/db/contrasena.ts",
     "db:stage": "tsx src/db/stage.ts"
   },
   "dependencies": {

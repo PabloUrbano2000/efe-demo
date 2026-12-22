@@ -9,122 +9,227 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as ConstructorRouteImport } from './routes/constructor'
-import { Route as GlosarioRouteImport } from './routes/glosario'
-import { Route as ResumenRouteImport } from './routes/resumen'
-import { Route as TareasRouteImport } from './routes/tareas'
+import { Route as SesionRouteRouteImport } from './routes/_sesion/route'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as SesionIndexRouteImport } from './routes/_sesion/index'
+import { Route as SesionConstructorRouteImport } from './routes/_sesion/constructor'
+import { Route as SesionGlosarioRouteImport } from './routes/_sesion/glosario'
+import { Route as SesionPerfilRouteImport } from './routes/_sesion/perfil'
+import { Route as SesionResumenRouteImport } from './routes/_sesion/resumen'
+import { Route as SesionTareasRouteImport } from './routes/_sesion/tareas'
+import { Route as SesionUsuariosRouteImport } from './routes/_sesion/usuarios'
 
-const IndexRoute = IndexRouteImport.update({
+const SesionRouteRoute = SesionRouteRouteImport.update({
+  id: '/_sesion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SesionIndexRoute = SesionIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SesionRouteRoute,
 } as any)
-const ConstructorRoute = ConstructorRouteImport.update({
+const SesionConstructorRoute = SesionConstructorRouteImport.update({
   id: '/constructor',
   path: '/constructor',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SesionRouteRoute,
 } as any)
-const GlosarioRoute = GlosarioRouteImport.update({
+const SesionGlosarioRoute = SesionGlosarioRouteImport.update({
   id: '/glosario',
   path: '/glosario',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SesionRouteRoute,
 } as any)
-const ResumenRoute = ResumenRouteImport.update({
+const SesionPerfilRoute = SesionPerfilRouteImport.update({
+  id: '/perfil',
+  path: '/perfil',
+  getParentRoute: () => SesionRouteRoute,
+} as any)
+const SesionResumenRoute = SesionResumenRouteImport.update({
   id: '/resumen',
   path: '/resumen',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SesionRouteRoute,
 } as any)
-const TareasRoute = TareasRouteImport.update({
+const SesionTareasRoute = SesionTareasRouteImport.update({
   id: '/tareas',
   path: '/tareas',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SesionRouteRoute,
+} as any)
+const SesionUsuariosRoute = SesionUsuariosRouteImport.update({
+  id: '/usuarios',
+  path: '/usuarios',
+  getParentRoute: () => SesionRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/constructor': typeof ConstructorRoute
-  '/glosario': typeof GlosarioRoute
-  '/resumen': typeof ResumenRoute
-  '/tareas': typeof TareasRoute
+  '/': typeof SesionIndexRoute
+  '/login': typeof LoginRoute
+  '/constructor': typeof SesionConstructorRoute
+  '/glosario': typeof SesionGlosarioRoute
+  '/perfil': typeof SesionPerfilRoute
+  '/resumen': typeof SesionResumenRoute
+  '/tareas': typeof SesionTareasRoute
+  '/usuarios': typeof SesionUsuariosRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/constructor': typeof ConstructorRoute
-  '/glosario': typeof GlosarioRoute
-  '/resumen': typeof ResumenRoute
-  '/tareas': typeof TareasRoute
+  '/login': typeof LoginRoute
+  '/constructor': typeof SesionConstructorRoute
+  '/glosario': typeof SesionGlosarioRoute
+  '/perfil': typeof SesionPerfilRoute
+  '/resumen': typeof SesionResumenRoute
+  '/tareas': typeof SesionTareasRoute
+  '/usuarios': typeof SesionUsuariosRoute
+  '/': typeof SesionIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/constructor': typeof ConstructorRoute
-  '/glosario': typeof GlosarioRoute
-  '/resumen': typeof ResumenRoute
-  '/tareas': typeof TareasRoute
+  '/_sesion': typeof SesionRouteRouteWithChildren
+  '/login': typeof LoginRoute
+  '/_sesion/constructor': typeof SesionConstructorRoute
+  '/_sesion/glosario': typeof SesionGlosarioRoute
+  '/_sesion/perfil': typeof SesionPerfilRoute
+  '/_sesion/resumen': typeof SesionResumenRoute
+  '/_sesion/tareas': typeof SesionTareasRoute
+  '/_sesion/usuarios': typeof SesionUsuariosRoute
+  '/_sesion/': typeof SesionIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/constructor' | '/glosario' | '/resumen' | '/tareas'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/constructor'
+    | '/glosario'
+    | '/perfil'
+    | '/resumen'
+    | '/tareas'
+    | '/usuarios'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/constructor' | '/glosario' | '/resumen' | '/tareas'
-  id: '__root__' | '/' | '/constructor' | '/glosario' | '/resumen' | '/tareas'
+  to:
+    | '/login'
+    | '/constructor'
+    | '/glosario'
+    | '/perfil'
+    | '/resumen'
+    | '/tareas'
+    | '/usuarios'
+    | '/'
+  id:
+    | '__root__'
+    | '/_sesion'
+    | '/login'
+    | '/_sesion/constructor'
+    | '/_sesion/glosario'
+    | '/_sesion/perfil'
+    | '/_sesion/resumen'
+    | '/_sesion/tareas'
+    | '/_sesion/usuarios'
+    | '/_sesion/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  ConstructorRoute: typeof ConstructorRoute
-  GlosarioRoute: typeof GlosarioRoute
-  ResumenRoute: typeof ResumenRoute
-  TareasRoute: typeof TareasRoute
+  SesionRouteRoute: typeof SesionRouteRouteWithChildren
+  LoginRoute: typeof LoginRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_sesion': {
+      id: '/_sesion'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof SesionRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_sesion/': {
+      id: '/_sesion/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SesionIndexRouteImport
+      parentRoute: typeof SesionRouteRoute
     }
-    '/constructor': {
-      id: '/constructor'
+    '/_sesion/constructor': {
+      id: '/_sesion/constructor'
       path: '/constructor'
       fullPath: '/constructor'
-      preLoaderRoute: typeof ConstructorRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SesionConstructorRouteImport
+      parentRoute: typeof SesionRouteRoute
     }
-    '/glosario': {
-      id: '/glosario'
+    '/_sesion/glosario': {
+      id: '/_sesion/glosario'
       path: '/glosario'
       fullPath: '/glosario'
-      preLoaderRoute: typeof GlosarioRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SesionGlosarioRouteImport
+      parentRoute: typeof SesionRouteRoute
     }
-    '/resumen': {
-      id: '/resumen'
+    '/_sesion/perfil': {
+      id: '/_sesion/perfil'
+      path: '/perfil'
+      fullPath: '/perfil'
+      preLoaderRoute: typeof SesionPerfilRouteImport
+      parentRoute: typeof SesionRouteRoute
+    }
+    '/_sesion/resumen': {
+      id: '/_sesion/resumen'
       path: '/resumen'
       fullPath: '/resumen'
-      preLoaderRoute: typeof ResumenRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SesionResumenRouteImport
+      parentRoute: typeof SesionRouteRoute
     }
-    '/tareas': {
-      id: '/tareas'
+    '/_sesion/tareas': {
+      id: '/_sesion/tareas'
       path: '/tareas'
       fullPath: '/tareas'
-      preLoaderRoute: typeof TareasRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SesionTareasRouteImport
+      parentRoute: typeof SesionRouteRoute
+    }
+    '/_sesion/usuarios': {
+      id: '/_sesion/usuarios'
+      path: '/usuarios'
+      fullPath: '/usuarios'
+      preLoaderRoute: typeof SesionUsuariosRouteImport
+      parentRoute: typeof SesionRouteRoute
     }
   }
 }
 
+interface SesionRouteRouteChildren {
+  SesionConstructorRoute: typeof SesionConstructorRoute
+  SesionGlosarioRoute: typeof SesionGlosarioRoute
+  SesionPerfilRoute: typeof SesionPerfilRoute
+  SesionResumenRoute: typeof SesionResumenRoute
+  SesionTareasRoute: typeof SesionTareasRoute
+  SesionUsuariosRoute: typeof SesionUsuariosRoute
+  SesionIndexRoute: typeof SesionIndexRoute
+}
+
+const SesionRouteRouteChildren: SesionRouteRouteChildren = {
+  SesionConstructorRoute: SesionConstructorRoute,
+  SesionGlosarioRoute: SesionGlosarioRoute,
+  SesionPerfilRoute: SesionPerfilRoute,
+  SesionResumenRoute: SesionResumenRoute,
+  SesionTareasRoute: SesionTareasRoute,
+  SesionUsuariosRoute: SesionUsuariosRoute,
+  SesionIndexRoute: SesionIndexRoute,
+}
+
+const SesionRouteRouteWithChildren = SesionRouteRoute._addFileChildren(
+  SesionRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  ConstructorRoute: ConstructorRoute,
-  GlosarioRoute: GlosarioRoute,
-  ResumenRoute: ResumenRoute,
-  TareasRoute: TareasRoute,
+  SesionRouteRoute: SesionRouteRouteWithChildren,
+  LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

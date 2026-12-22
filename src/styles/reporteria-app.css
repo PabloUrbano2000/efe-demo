@@ -643,3 +643,565 @@ body {
 		display: none;
 	}
 }
+
+/* --- Cuenta: menú del usuario, login, Mi perfil y Usuarios ------------------
+   No están en el original: se arman con sus tokens, pills, tarjetas y tablas. */
+.rp .cu-menu {
+	display: flex;
+}
+.rp .cu-yo {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	height: 36px;
+	padding: 0 12px 0 4px;
+	border: 1px solid rgba(255, 255, 255, 0.35);
+	border-radius: 999px;
+	background: transparent;
+	color: #fff;
+	font: inherit;
+	font-size: 14px;
+	font-weight: 500;
+	cursor: pointer;
+}
+.rp .cu-yo:hover,
+.rp .cu-yo:focus-visible {
+	border-color: #fff;
+}
+.rp .cu-ini {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	background: var(--dot);
+	color: var(--navy);
+	font-size: 12px;
+	font-weight: 600;
+}
+.rp .cu-pop {
+	box-sizing: border-box;
+	position: fixed;
+	inset: auto;
+	margin: 0;
+	width: 260px;
+	padding: 6px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: #fff;
+	box-shadow: 0 8px 24px rgba(0, 40, 73, 0.14);
+	color: var(--navy);
+}
+.rp .cu-quien {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin-bottom: 4px;
+	padding: 10px;
+	border-radius: 8px;
+	background: var(--bg);
+	font-size: 13px;
+}
+.rp .cu-quien b {
+	font-size: 14px;
+	font-weight: 600;
+}
+.rp .cu-quien .cu-dato {
+	color: var(--muted);
+	overflow-wrap: anywhere;
+}
+.rp .cu-quien .cu-rol {
+	align-self: flex-start;
+	margin-top: 6px;
+	padding: 1px 10px;
+	border-radius: 999px;
+	background: #fff6cc;
+	color: #6b5200;
+	font-size: 12px;
+}
+.rp .cu-op {
+	display: block;
+	width: 100%;
+	padding: 9px 10px;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: var(--navy);
+	font: inherit;
+	font-size: 14px;
+	text-align: left;
+	text-decoration: none;
+	cursor: pointer;
+}
+.rp .cu-op:hover,
+.rp .cu-op:focus-visible {
+	background: var(--bg);
+}
+.rp .cu-salir {
+	margin-top: 4px;
+	border-top: 1px solid var(--line);
+	border-radius: 0 0 8px 8px;
+}
+
+.rp .cu-main {
+	padding: 24px 0 48px;
+}
+.rp .cu-card {
+	box-sizing: border-box;
+	padding: 20px;
+}
+.rp .cu-cols {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(300px, 420px));
+	gap: 16px;
+	align-items: start;
+}
+.rp .cu-form {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+.rp .cu-campo {
+	min-width: 0;
+}
+.rp .cu-campo label {
+	display: block;
+	margin-bottom: 6px;
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--label);
+}
+.rp .cu-campo input,
+.rp .cu-campo select {
+	box-sizing: border-box;
+	width: 100%;
+	height: 40px;
+	padding: 0 12px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: #fff;
+	color: var(--navy);
+	font: inherit;
+	font-size: 14px;
+}
+.rp .cu-campo select:disabled {
+	background: var(--bg);
+	color: var(--muted);
+}
+.rp .cu-campo input:focus-visible,
+.rp .cu-campo select:focus-visible {
+	outline: 2px solid var(--link);
+	outline-offset: 1px;
+}
+.rp .cu-campo input[aria-invalid] {
+	border-color: #c5221f;
+}
+.rp .cu-err {
+	margin: 4px 0 0;
+	font-size: 12.5px;
+	color: #c5221f;
+}
+.rp .cu-ayuda {
+	margin: 4px 0 0;
+	font-size: 12.5px;
+	color: var(--muted);
+}
+.rp .cu-par {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+	gap: 12px;
+}
+.rp .cu-ver {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 13px;
+	color: var(--label);
+}
+.rp .cu-aviso {
+	margin: 0;
+	padding: 10px 12px;
+	border-left: 4px solid;
+	border-radius: 0 8px 8px 0;
+	font-size: 13px;
+	line-height: 1.5;
+}
+.rp .cu-aviso.err {
+	border-color: #c5221f;
+	background: #fdecea;
+	color: #8a1c16;
+}
+.rp .cu-aviso.ok {
+	border-color: var(--ok);
+	background: #e3f5ec;
+	color: #0b6b46;
+}
+.rp .rp-pill.cu-prim {
+	justify-content: center;
+	background: var(--navy);
+	border-color: var(--navy);
+	color: #fff;
+}
+.rp .rp-pill.cu-prim:hover {
+	border-color: var(--link);
+}
+.rp .cu-form > .rp-pill.cu-prim {
+	align-self: flex-start;
+}
+.rp .cu-datos {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 8px 16px;
+	margin: 14px 0;
+	font-size: 14px;
+}
+.rp .cu-datos dt {
+	color: var(--label);
+	font-size: 13px;
+}
+.rp .cu-datos dd {
+	margin: 0;
+	color: var(--navy);
+	overflow-wrap: anywhere;
+}
+.rp .cu-usuarios {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+.rp .cu-cab {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: flex-end;
+	gap: 12px;
+}
+.rp .cu-cab .rp-sub {
+	max-width: 72ch;
+}
+.rp .cu-tu {
+	color: var(--muted);
+}
+.rp .cu-estado {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+.rp .cu-estado::before {
+	content: "";
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--ok);
+}
+.rp .cu-estado.bloqueado::before {
+	background: #c5221f;
+}
+.rp .cu-acc-btns {
+	display: inline-flex;
+	gap: 16px;
+}
+.rp dialog.cu-dlg {
+	box-sizing: border-box;
+	/* La base de Tailwind deja margin: 0, que saca al dialog del centro. */
+	margin: auto;
+	max-height: calc(100dvh - 24px);
+	overflow: auto;
+	width: min(520px, calc(100vw - 24px));
+	padding: 20px;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	color: var(--navy);
+}
+.rp dialog.cu-dlg::backdrop {
+	background: rgba(0, 40, 73, 0.45);
+}
+.rp .cu-dlg .rp-h2 {
+	margin-bottom: 14px;
+}
+.rp .cu-txt {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.55;
+}
+.rp .cu-botones {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 4px;
+}
+.rp .cu-clave {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	padding: 12px;
+	border: 1px dashed var(--line);
+	border-radius: 10px;
+	background: var(--bg);
+}
+.rp .cu-clave code {
+	flex: 1 1 auto;
+	font-size: 18px;
+	letter-spacing: 0.04em;
+	user-select: all;
+}
+@media (max-width: 640px) {
+	.rp .cu-nom {
+		display: none;
+	}
+	.rp .cu-yo {
+		padding-right: 4px;
+	}
+}
+
+/* --- Login ---------------------------------------------------------------------
+   Página navy completa: título y el recorrido de una solicitud (estados del
+   Glosario) a la izquierda, el formulario a la derecha. Un punto amarillo
+   recorre el camino una vez al cargar y se pone verde en Producción; con
+   "reducir movimiento" queda quieto al final. */
+.rp.cu-login {
+	min-height: 100dvh;
+	background: var(--navy);
+	color: #fff;
+}
+.rp .cu-l {
+	box-sizing: border-box;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
+	/* Logo arriba; título y recorrido centrados en torno a la mitad, a la
+	   altura del formulario. */
+	grid-template-rows: auto 1fr 1fr;
+	grid-template-areas:
+		"logo logo"
+		"marca form"
+		"ruta form";
+	column-gap: clamp(40px, 8vw, 128px);
+	row-gap: 28px;
+	max-width: 1200px;
+	min-height: 100dvh;
+	margin: 0 auto;
+	padding: clamp(24px, 5vw, 64px) clamp(16px, 5vw, 64px);
+}
+.rp .cu-l-logo {
+	grid-area: logo;
+	justify-self: start;
+}
+.rp .cu-l-marca {
+	grid-area: marca;
+	align-self: end;
+}
+.rp .cu-l-titulo {
+	max-width: 11ch;
+	margin: 0;
+	font-size: clamp(38px, 5vw, 64px);
+	font-weight: 600;
+	line-height: 1.04;
+	letter-spacing: -0.025em;
+	color: #fff;
+}
+.rp .cu-l-sub {
+	max-width: 34ch;
+	margin: 18px 0 0;
+	font-size: 16px;
+	line-height: 1.55;
+	color: rgba(255, 255, 255, 0.72);
+}
+
+.rp .cu-ruta {
+	grid-area: ruta;
+	align-self: start;
+	margin-top: 20px;
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 22px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.rp .cu-ruta li {
+	position: relative;
+	padding-left: 32px;
+	font-size: 15px;
+	line-height: 24px;
+	color: rgba(255, 255, 255, 0.7);
+}
+.rp .cu-ruta li:last-child {
+	font-weight: 500;
+	color: #fff;
+}
+/* Paradas del recorrido. */
+.rp .cu-ruta li::before {
+	content: "";
+	position: absolute;
+	top: 7px;
+	left: 4px;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: var(--navy);
+	box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.42);
+}
+/* La línea, del centro de la primera parada al de la última. */
+.rp .cu-ruta::before {
+	content: "";
+	position: absolute;
+	top: 12px;
+	bottom: 12px;
+	left: 8px;
+	width: 2px;
+	background: rgba(255, 255, 255, 0.16);
+}
+/* La bala: arranca en "Enviado a Sistemas" y termina, verde, en "Producción". */
+.rp .cu-ruta::after {
+	content: "";
+	position: absolute;
+	z-index: 1;
+	top: calc(100% - 18px);
+	left: 3px;
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	background: var(--ok);
+	box-shadow: 0 0 0 5px rgba(0, 163, 108, 0.22);
+	animation: cu-bala 1.8s cubic-bezier(0.65, 0, 0.25, 1) 0.4s both;
+}
+@keyframes cu-bala {
+	0% {
+		top: 6px;
+		background: var(--dot);
+		box-shadow: 0 0 0 5px rgba(252, 215, 0, 0.22);
+	}
+	82% {
+		top: calc(100% - 18px);
+		background: var(--dot);
+		box-shadow: 0 0 0 5px rgba(252, 215, 0, 0.22);
+	}
+	100% {
+		top: calc(100% - 18px);
+		background: var(--ok);
+		box-shadow: 0 0 0 5px rgba(0, 163, 108, 0.22);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.rp .cu-ruta::after {
+		animation: none;
+	}
+}
+
+.rp .cu-l-form {
+	grid-area: form;
+	align-self: center;
+	gap: 18px;
+	padding: clamp(24px, 4vw, 36px);
+	border-radius: 20px;
+	background: #fff;
+	color: var(--navy);
+}
+.rp .cu-l-h2 {
+	margin: 0;
+	font-size: 24px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+.rp .cu-l-form .cu-campo label {
+	font-size: 13px;
+	color: var(--navy);
+}
+.rp .cu-l-form .cu-campo input {
+	height: 48px;
+	padding: 0 14px;
+	border-radius: 12px;
+	font-size: 15px;
+}
+.rp .cu-clave-in {
+	position: relative;
+}
+.rp .cu-l-form .cu-clave-in input {
+	padding-right: 92px;
+}
+.rp .cu-mostrar {
+	position: absolute;
+	top: 6px;
+	right: 6px;
+	height: 36px;
+	padding: 0 12px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--link);
+	font: inherit;
+	font-size: 13px;
+	font-weight: 500;
+	cursor: pointer;
+}
+.rp .cu-mostrar:hover {
+	background: var(--bg);
+}
+.rp .cu-mostrar:focus-visible {
+	outline: 2px solid var(--link);
+	outline-offset: 0;
+}
+.rp .cu-l-form .cu-mayus {
+	color: #8a5a00;
+}
+.rp .cu-l-boton {
+	height: 48px;
+	margin-top: 4px;
+	border: 0;
+	border-radius: 999px;
+	background: var(--dot);
+	color: var(--navy);
+	font: inherit;
+	font-size: 15px;
+	font-weight: 600;
+	cursor: pointer;
+}
+.rp .cu-l-boton:hover {
+	box-shadow: inset 0 0 0 2px var(--navy);
+}
+.rp .cu-l-boton:focus-visible {
+	outline: 3px solid var(--link);
+	outline-offset: 2px;
+}
+.rp .cu-l-boton:disabled {
+	opacity: 0.7;
+	cursor: progress;
+}
+.rp .cu-l-form .cu-ayuda {
+	margin: 0;
+	line-height: 1.5;
+}
+
+/* Celular y tablet angosta: título, formulario y, al final, el recorrido. */
+@media (max-width: 899px) {
+	.rp .cu-l {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto;
+		grid-template-areas:
+			"logo"
+			"marca"
+			"form"
+			"ruta";
+		row-gap: 32px;
+		max-width: 520px;
+	}
+	.rp .cu-l-titulo {
+		font-size: clamp(34px, 9vw, 44px);
+	}
+	.rp .cu-l-sub {
+		font-size: 15px;
+	}
+	.rp .cu-l-form {
+		align-self: start;
+	}
+	.rp .cu-l-marca {
+		margin-top: 8px;
+	}
+	.rp .cu-ruta {
+		gap: 16px;
+		margin-top: 0;
+	}
+}
