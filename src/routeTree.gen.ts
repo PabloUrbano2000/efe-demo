@@ -10,30 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ActividadRouteImport } from './routes/actividad'
-import { Route as CargarRouteImport } from './routes/cargar'
-import { Route as DepurarRouteImport } from './routes/depurar'
+import { Route as ConstructorRouteImport } from './routes/constructor'
 import { Route as ResumenRouteImport } from './routes/resumen'
-import { Route as SolicitudIdRouteImport } from './routes/solicitud.$id'
+import { Route as TareasRouteImport } from './routes/tareas'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ActividadRoute = ActividadRouteImport.update({
-  id: '/actividad',
-  path: '/actividad',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CargarRoute = CargarRouteImport.update({
-  id: '/cargar',
-  path: '/cargar',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DepurarRoute = DepurarRouteImport.update({
-  id: '/depurar',
-  path: '/depurar',
+const ConstructorRoute = ConstructorRouteImport.update({
+  id: '/constructor',
+  path: '/constructor',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResumenRoute = ResumenRouteImport.update({
@@ -41,61 +29,44 @@ const ResumenRoute = ResumenRouteImport.update({
   path: '/resumen',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SolicitudIdRoute = SolicitudIdRouteImport.update({
-  id: '/solicitud/$id',
-  path: '/solicitud/$id',
+const TareasRoute = TareasRouteImport.update({
+  id: '/tareas',
+  path: '/tareas',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/actividad': typeof ActividadRoute
-  '/cargar': typeof CargarRoute
-  '/depurar': typeof DepurarRoute
+  '/constructor': typeof ConstructorRoute
   '/resumen': typeof ResumenRoute
-  '/solicitud/$id': typeof SolicitudIdRoute
+  '/tareas': typeof TareasRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/actividad': typeof ActividadRoute
-  '/cargar': typeof CargarRoute
-  '/depurar': typeof DepurarRoute
+  '/constructor': typeof ConstructorRoute
   '/resumen': typeof ResumenRoute
-  '/solicitud/$id': typeof SolicitudIdRoute
+  '/tareas': typeof TareasRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/actividad': typeof ActividadRoute
-  '/cargar': typeof CargarRoute
-  '/depurar': typeof DepurarRoute
+  '/constructor': typeof ConstructorRoute
   '/resumen': typeof ResumenRoute
-  '/solicitud/$id': typeof SolicitudIdRoute
+  '/tareas': typeof TareasRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    '/' | '/actividad' | '/cargar' | '/depurar' | '/resumen' | '/solicitud/$id'
+  fullPaths: '/' | '/constructor' | '/resumen' | '/tareas'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    '/' | '/actividad' | '/cargar' | '/depurar' | '/resumen' | '/solicitud/$id'
-  id:
-    | '__root__'
-    | '/'
-    | '/actividad'
-    | '/cargar'
-    | '/depurar'
-    | '/resumen'
-    | '/solicitud/$id'
+  to: '/' | '/constructor' | '/resumen' | '/tareas'
+  id: '__root__' | '/' | '/constructor' | '/resumen' | '/tareas'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ActividadRoute: typeof ActividadRoute
-  CargarRoute: typeof CargarRoute
-  DepurarRoute: typeof DepurarRoute
+  ConstructorRoute: typeof ConstructorRoute
   ResumenRoute: typeof ResumenRoute
-  SolicitudIdRoute: typeof SolicitudIdRoute
+  TareasRoute: typeof TareasRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -107,25 +78,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/actividad': {
-      id: '/actividad'
-      path: '/actividad'
-      fullPath: '/actividad'
-      preLoaderRoute: typeof ActividadRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/cargar': {
-      id: '/cargar'
-      path: '/cargar'
-      fullPath: '/cargar'
-      preLoaderRoute: typeof CargarRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/depurar': {
-      id: '/depurar'
-      path: '/depurar'
-      fullPath: '/depurar'
-      preLoaderRoute: typeof DepurarRouteImport
+    '/constructor': {
+      id: '/constructor'
+      path: '/constructor'
+      fullPath: '/constructor'
+      preLoaderRoute: typeof ConstructorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/resumen': {
@@ -135,11 +92,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResumenRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/solicitud/$id': {
-      id: '/solicitud/$id'
-      path: '/solicitud/$id'
-      fullPath: '/solicitud/$id'
-      preLoaderRoute: typeof SolicitudIdRouteImport
+    '/tareas': {
+      id: '/tareas'
+      path: '/tareas'
+      fullPath: '/tareas'
+      preLoaderRoute: typeof TareasRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -147,11 +104,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ActividadRoute: ActividadRoute,
-  CargarRoute: CargarRoute,
-  DepurarRoute: DepurarRoute,
+  ConstructorRoute: ConstructorRoute,
   ResumenRoute: ResumenRoute,
-  SolicitudIdRoute: SolicitudIdRoute,
+  TareasRoute: TareasRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

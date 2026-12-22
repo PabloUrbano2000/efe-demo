@@ -1,0 +1,464 @@
+{
+  "id": "9e070e55-821a-41c8-81dc-eb2ef4380330",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.cargas": {
+      "name": "cargas",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "archivo": {
+          "name": "archivo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "registros": {
+          "name": "registros",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tareas": {
+          "name": "tareas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cargado_en": {
+          "name": "cargado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.listas": {
+      "name": "listas",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "lista": {
+          "name": "lista",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valor": {
+          "name": "valor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "orden": {
+          "name": "orden",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "activo": {
+          "name": "activo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "listas_lista_valor": {
+          "name": "listas_lista_valor",
+          "columns": [
+            {
+              "expression": "lista",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "valor",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.registros": {
+      "name": "registros",
+      "schema": "",
+      "columns": {
+        "id_solicitud_equipo": {
+          "name": "id_solicitud_equipo",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "solicitud": {
+          "name": "solicitud",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha_ultimo_ingreso": {
+          "name": "fecha_ultimo_ingreso",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "equipo": {
+          "name": "equipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "proyecto": {
+          "name": "proyecto",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nombre_solicitud": {
+          "name": "nombre_solicitud",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resumen_solicitud": {
+          "name": "resumen_solicitud",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "area": {
+          "name": "area",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "negocio": {
+          "name": "negocio",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "usuario": {
+          "name": "usuario",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_tentativa_produccion": {
+          "name": "fecha_tentativa_produccion",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_inicio_desarrollo": {
+          "name": "fecha_inicio_desarrollo",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_fin_desarrollo": {
+          "name": "fecha_fin_desarrollo",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_fin_qa": {
+          "name": "fecha_fin_qa",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_fin_uat": {
+          "name": "fecha_fin_uat",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_produccion": {
+          "name": "fecha_produccion",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "flag_requiere_comunicacion": {
+          "name": "flag_requiere_comunicacion",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "responsable_comunicacion": {
+          "name": "responsable_comunicacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "flag_comite": {
+          "name": "flag_comite",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "comentario": {
+          "name": "comentario",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "flag_eliminado": {
+          "name": "flag_eliminado",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "registros_solicitud": {
+          "name": "registros_solicitud",
+          "columns": [
+            {
+              "expression": "solicitud",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "registros_fecha_ultimo_ingreso": {
+          "name": "registros_fecha_ultimo_ingreso",
+          "columns": [
+            {
+              "expression": "fecha_ultimo_ingreso",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "registros_fecha_produccion": {
+          "name": "registros_fecha_produccion",
+          "columns": [
+            {
+              "expression": "fecha_produccion",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.tareas": {
+      "name": "tareas",
+      "schema": "",
+      "columns": {
+        "id_tarea": {
+          "name": "id_tarea",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tarea": {
+          "name": "tarea",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id_solicitud_equipo": {
+          "name": "id_solicitud_equipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "solicitud": {
+          "name": "solicitud",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nombre_solicitud": {
+          "name": "nombre_solicitud",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "equipo": {
+          "name": "equipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estado_tarea": {
+          "name": "estado_tarea",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_fin_tarea": {
+          "name": "fecha_fin_tarea",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "responsable": {
+          "name": "responsable",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "comentarios": {
+          "name": "comentarios",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "flag_eliminado": {
+          "name": "flag_eliminado",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "tareas_id_solicitud_equipo": {
+          "name": "tareas_id_solicitud_equipo",
+          "columns": [
+            {
+              "expression": "id_solicitud_equipo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "tareas_id_solicitud_equipo_registros_id_solicitud_equipo_fk": {
+          "name": "tareas_id_solicitud_equipo_registros_id_solicitud_equipo_fk",
+          "tableFrom": "tareas",
+          "tableTo": "registros",
+          "columnsFrom": [
+            "id_solicitud_equipo"
+          ],
+          "columnsTo": [
+            "id_solicitud_equipo"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

@@ -1,6 +1,7 @@
 import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 
-import { Toaster } from "#/components/ui/sonner";
+import reporteriaCss from "../styles/reporteria.css?url";
+import reporteriaAppCss from "../styles/reporteria-app.css?url";
 import appCss from "../styles.css?url";
 
 export const Route = createRootRoute({
@@ -9,9 +10,13 @@ export const Route = createRootRoute({
 			{ charSet: "utf-8" },
 			{ name: "viewport", content: "width=device-width, initial-scale=1" },
 			{ name: "theme-color", content: "#002849" },
-			{ title: "Ticketera | EFE" },
+			{ title: "Solicitudes – Balas de plata | Efectibank" },
 		],
-		links: [{ rel: "stylesheet", href: appCss }],
+		links: [
+			{ rel: "stylesheet", href: appCss },
+			{ rel: "stylesheet", href: reporteriaCss },
+			{ rel: "stylesheet", href: reporteriaAppCss },
+		],
 	}),
 	shellComponent: RootDocument,
 });
@@ -22,16 +27,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 			<head>
 				<HeadContent />
 			</head>
-			<body className="antialiased [overflow-wrap:anywhere] selection:bg-efe-punto/60">
+			<body>
 				<a href="#contenido" className="saltar">
 					Saltar al contenido
 				</a>
 				{children}
-				<Toaster
-					position="top-center"
-					closeButton
-					toastOptions={{ className: "toast-efe" }}
-				/>
 				<Scripts />
 			</body>
 		</html>

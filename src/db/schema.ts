@@ -3,7 +3,6 @@ import {
 	date,
 	index,
 	integer,
-	pgEnum,
 	pgTable,
 	serial,
 	text,
@@ -11,98 +10,116 @@ import {
 	uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-// --- Ticketera ---------------------------------------------------------------
-// Una solicitud se reparte en frentes, uno por área. Cada frente avanza por las
-// mismas etapas y tiene su propia bitácora.
+// --- Balas de plata -----------------------------------------------------------
+// Copia columna por columna del Excel "balas de plata": hoja Reqs_instalados_V1
+// (registros), hoja Tareas (tareas) y hoja Listas (listas).
+// Los textos se guardan tal como están en la hoja (también "-", que en el Excel
+// es distinto de una celda vacía); fechas y flags Si/No con su tipo ("-" = null).
 
 const creadoEn = () =>
 	timestamp("creado_en", { withTimezone: true }).defaultNow().notNull();
+const actualizadoEn = () =>
+	timestamp("actualizado_en", { withTimezone: true }).defaultNow().notNull();
 
-export const estadoEnum = pgEnum("estado", [
-	"en-curso",
-	"atendido",
-	"no-prd",
-	"desestimado",
-]);
-
-export const etapaEnum = pgEnum("etapa", [
-	"en-cola",
-	"desarrollo",
-	"pruebas",
-	"terminado",
-	"produccion",
-]);
-
-// Catálogo de quienes piden requerimientos: personas y también áreas o
-// canales ("Comercial", "Riesgos", "Incidencia"). Se desactiva en vez de borrar
-// para no perder el histórico.
-export const solicitantes = pgTable("solicitantes", {
-	id: serial().primaryKey(),
-	nombre: text().notNull().unique(),
-	activo: boolean().notNull().default(true),
-	creadoEn: creadoEn(),
-});
-
-export const solicitudes = pgTable(
-	"solicitudes",
+// Una fila por solicitud y equipo (la web la llama "registro").
+export const registros = pgTable(
+	"registros",
 	{
-		id: serial().primaryKey(),
-		// Identificador estable de las URLs (/solicitud/31773-ab12c), derivado de
-		// código + nombre con `idDeTicket` al crear. No cambia si se edita el nombre.
-		clave: text().notNull().unique(),
-		codigo: text().notNull(),
-		nombre: text().notNull(),
-		fechaIngreso: date("fecha_ingreso"),
+		// SOLEQ_001612: clave de la fila en el Excel.
+		idSolicitudEquipo: text("id_solicitud_equipo").primaryKey(),
+		// Número de solicitud del monolito; es texto porque hay filas con "ODM".
+		solicitud: text().notNull(),
+		fechaUltimoIngreso: date("fecha_ultimo_ingreso"),
+		equipo: text(),
 		proyecto: text(),
-		solicitanteId: integer("solicitante_id")
-			.notNull()
-			.references(() => solicitantes.id),
-		// Contexto que aplica a todas las áreas.
-		nota: text().notNull().default(""),
+		nombreSolicitud: text("nombre_solicitud"),
+		resumenSolicitud: text("resumen_solicitud"),
+		area: text(),
+		negocio: text(),
+		usuario: text(),
+		estado: text(),
+		fechaTentativaProduccion: date("fecha_tentativa_produccion"),
+		fechaInicioDesarrollo: date("fecha_inicio_desarrollo"),
+		fechaFinDesarrollo: date("fecha_fin_desarrollo"),
+		fechaFinQa: date("fecha_fin_qa"),
+		fechaFinUat: date("fecha_fin_uat"),
+		fechaProduccion: date("fecha_produccion"),
+		flagRequiereComunicacion: boolean("flag_requiere_comunicacion"),
+		responsableComunicacion: text("responsable_comunicacion"),
+		flagComite: boolean("flag_comite"),
+		comentario: text(),
+		flagEliminado: boolean("flag_eliminado"),
 		creadoEn: creadoEn(),
+		actualizadoEn: actualizadoEn(),
 	},
 	(t) => [
-		uniqueIndex("solicitudes_codigo_nombre").on(t.codigo, t.nombre),
-		index("solicitudes_fecha_ingreso").on(t.fechaIngreso),
+		index("registros_solicitud").on(t.solicitud),
+		index("registros_fecha_ultimo_ingreso").on(t.fechaUltimoIngreso),
+		index("registros_fecha_produccion").on(t.fechaProduccion),
 	],
 );
 
-export const frentes = pgTable(
-	"frentes",
+// Una fila por tarea. Sin id_solicitud_equipo es una iniciativa que aún no
+// tiene registro; solicitud, nombre y equipo se escriben en la tarea igual que
+// en el Excel.
+export const tareas = pgTable(
+	"tareas",
 	{
-		id: serial().primaryKey(),
-		solicitudId: integer("solicitud_id")
-			.notNull()
-			.references(() => solicitudes.id, { onDelete: "cascade" }),
-		area: text().notNull(),
-		estado: estadoEnum().notNull().default("en-curso"),
-		// Null en registros históricos que no dicen en qué etapa iban.
-		etapa: etapaEnum(),
-		// Comentario del área (texto plano): uno solo, que se reemplaza al
-		// actualizarlo (cada cambio queda además en la bitácora).
-		nota: text().notNull().default(""),
-		notaAutor: text("nota_autor"),
-		notaFecha: date("nota_fecha"),
-		actualizadoEn: timestamp("actualizado_en", { withTimezone: true })
-			.defaultNow()
-			.notNull(),
+		// TAR_000044
+		idTarea: text("id_tarea").primaryKey(),
+		tarea: text(),
+		idSolicitudEquipo: text("id_solicitud_equipo").references(
+			() => registros.idSolicitudEquipo,
+			{ onDelete: "set null" },
+		),
+		solicitud: text(),
+		nombreSolicitud: text("nombre_solicitud"),
+		equipo: text(),
+		estadoTarea: text("estado_tarea"),
+		fechaFinTarea: date("fecha_fin_tarea"),
+		responsable: text(),
+		comentarios: text(),
+		flagEliminado: boolean("flag_eliminado"),
+		creadoEn: creadoEn(),
+		actualizadoEn: actualizadoEn(),
 	},
-	(t) => [uniqueIndex("frentes_solicitud_area").on(t.solicitudId, t.area)],
+	(t) => [index("tareas_id_solicitud_equipo").on(t.idSolicitudEquipo)],
 );
 
-// Bitácora por frente: reemplaza los avisos que hoy van por correo.
-export const novedades = pgTable(
-	"novedades",
+// Hoja Listas: los valores de cada desplegable, en el orden del Excel. Un valor
+// se desactiva en vez de borrarse para no perder el histórico.
+export const LISTAS = [
+	"equipos",
+	"proyectos",
+	"areas",
+	"negocios",
+	"usuarios",
+	"estados",
+	"estados_tarea",
+] as const;
+export type Lista = (typeof LISTAS)[number];
+
+export const listas = pgTable(
+	"listas",
 	{
 		id: serial().primaryKey(),
-		frenteId: integer("frente_id")
-			.notNull()
-			.references(() => frentes.id, { onDelete: "cascade" }),
-		// Null en comentarios históricos que no traen fecha.
-		fecha: date(),
-		autor: text(),
-		texto: text().notNull(),
+		lista: text().$type<Lista>().notNull(),
+		valor: text().notNull(),
+		orden: integer().notNull(),
+		activo: boolean().notNull().default(true),
 		creadoEn: creadoEn(),
 	},
-	(t) => [index("novedades_frente").on(t.frenteId)],
+	(t) => [uniqueIndex("listas_lista_valor").on(t.lista, t.valor)],
 );
+
+// Cada vez que se carga el Excel con "Cargar Archivo": la última fila es la que
+// muestra el encabezado ("bp.xlsx, cargado el 22 dic. 2026 a las 02:49 a. m.").
+export const cargas = pgTable("cargas", {
+	id: serial().primaryKey(),
+	archivo: text().notNull(),
+	registros: integer().notNull(),
+	tareas: integer().notNull(),
+	cargadoEn: timestamp("cargado_en", { withTimezone: true })
+		.defaultNow()
+		.notNull(),
+});
