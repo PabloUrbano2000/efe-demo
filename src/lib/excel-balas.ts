@@ -171,9 +171,10 @@ function fecha(v: CellValue, columna: string, avisar: Avisar): string | null {
 function flag(v: CellValue, columna: string, avisar: Avisar): boolean | null {
 	const t = texto(v);
 	if (t == null) return null;
-	if (/^s[ií]$/i.test(t)) return true;
-	if (/^no$/i.test(t)) return false;
-	avisar(`${columna}: "${t}" no es Si/No; queda vacío.`);
+	// Si/No como en la hoja Listas; también 1/0 (y VERDADERO/FALSO de Excel).
+	if (/^(s[ií]|1|true|verdadero)$/i.test(t)) return true;
+	if (/^(no|0|false|falso)$/i.test(t)) return false;
+	avisar(`${columna}: "${t}" no es Si/No (ni 1/0); queda vacío.`);
 	return null;
 }
 

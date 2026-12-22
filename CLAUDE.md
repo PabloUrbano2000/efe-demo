@@ -13,8 +13,8 @@ Copia columna por columna del Excel, en `src/db/schema.ts`:
 - **`registros`** (hoja Reqs_instalados_V1): una fila por solicitud × equipo, clave `id_solicitud_equipo` (SOLEQ_…). La web lo llama "registro"; una solicitud (`solicitud`) puede tener varios.
 - **`tareas`** (hoja Tareas): clave `id_tarea` (TAR_…). `id_solicitud_equipo` es opcional: una tarea sin registro es una iniciativa o un tema nuevo, y si además no tiene solicitud cuenta como "Tareas sin SOL". Nunca descartarlas ni esconderlas por no tener registro.
 - **`listas`** (hoja Listas) y **`cargas`** (qué archivo se cargó y cuándo).
-- Los textos se guardan tal cual (también "-", que la web muestra distinto de una celda vacía); fechas y flags Si/No con su tipo ("-" = null).
-- "Cargar Archivo" (en el encabezado) reemplaza registros, tareas y listas por los del Excel, para todos. Lector compartido en `src/lib/excel-balas.ts`.
+- Los textos se guardan tal cual (también "-", que la web muestra distinto de una celda vacía); fechas y flags con su tipo (Si/No, también 1/0; "-" = null).
+- "Cargar Archivo" (en el encabezado) es una sincronización manual, para todos: el navegador lee el Excel (lector compartido en `src/lib/excel-balas.ts`), `compararExcel` lo compara con la base y el modal `Sincronizar.tsx` muestra registros/tareas nuevos y campos que cambian (antes → después); nada cambia hasta "Aplicar cambios" (`cargarExcel`, en `src/server/sincronizar.ts`), que agrega lo nuevo y actualiza solo lo que cambió. **Nunca elimina**: que falte una fila en el Excel no es un error (pueden haberlo limpiado); se informa como "solo en la base" y se mantiene. Dar de baja es un cambio de estado: `flag_eliminado` en Sí (o 1) aparece como "pasa a eliminado" y se guarda como actualización; al quitarlo, "se reactiva". No agregar una opción de borrar. Si otra persona cargó un archivo mientras tanto, no se aplica y pide volver a cargar. `npm run db:importar` (terminal) solo agrega lo que falta.
 - El gráfico "Pases a producción por mes" del Resumen (sobre `fecha_produccion`) va; no agregar pases a producción como tabla o calendario aparte.
 
 ## Mapa de la app
@@ -47,7 +47,8 @@ Código: vistas en `src/routes/` con `src/components/reporteria/` (`Marco`: enca
 
 ## Pendiente / abierto
 
-- No hay autenticación, tests ni despliegue a producción verificado.
+- Producción: app SST `efe-dashboard`, stage `production`, desplegada en Cloudflare (2026-12-22) con su propia base Neon, ya migrada; la carga inicial del Excel se hace desde "Cargar Archivo" del sitio. Los secretos de SST son por app y stage: tras renombrar la app (antes `efe-ticketera`), `dev` necesita `npx sst secret set DatabaseUrl … --stage dev` otra vez, y lo desplegado con el nombre viejo quedó sin uso en Cloudflare. El secreto de producción usa el host `-pooler` (conviene la conexión directa con Hyperdrive) y `protect` está en `false`.
+- No hay autenticación ni tests.
 - Al terminar una funcionalidad, actualizar las secciones de arriba (mapa, modelo, pendientes) en el mismo commit.
 
 ## Stack
@@ -60,6 +61,8 @@ TanStack Start (React 19, file-based routing in `src/routes/`) deployed to Cloud
 - `npm run check`: Biome lint + format check (use `npx biome check --write <files>` to fix)
 - `npx tsc --noEmit`: typecheck (there is no script for it)
 - `npm run db:generate -- --name <cambio>` / `db:migrate` / `db:studio`: Drizzle Kit; reads `DATABASE_URL` from `.env.local` then `.env`. Schema changes always go through a generated migration in `src/db/migrations/` (never `push`, never hand-written SQL); check with `npx drizzle-kit check`.
+- `npm run db:estado`: muestra tablas, filas y migraciones de la base (solo lee).
+- `npm run db:stage -- <stage> <db:estado|db:migrate|db:importar> [-- args]`: corre ese script contra la base del stage, con la conexión del secreto `DatabaseUrl` de SST (no se escribe en archivos). Para producción: `db:estado` primero, luego `db:migrate`.
 - `npx sst deploy --stage dev|production`: deploy to Cloudflare via SST (`sst.config.ts`). Outward-facing; ask before running.
 - There is no test framework set up yet.
 

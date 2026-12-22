@@ -16,7 +16,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
-    "db:importar": "tsx src/db/seed/balas.ts"
+    "db:importar": "tsx src/db/seed/balas.ts",
+    "db:estado": "tsx src/db/estado.ts",
+    "db:stage": "tsx src/db/stage.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.18",

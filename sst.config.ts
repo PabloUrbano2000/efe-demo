@@ -3,9 +3,9 @@
 export default $config({
 	app(input) {
 		return {
-			name: "efe-ticketera",
+			name: "efe-dashboard",
 			removal: input?.stage === "production" ? "retain" : "remove",
-			protect: ["production"].includes(input?.stage),
+			protect: false,
 			home: "cloudflare",
 		};
 	},
@@ -32,7 +32,7 @@ export default $config({
 			}),
 		});
 
-		new sst.cloudflare.TanStackStart("Ticketera", {
+		new sst.cloudflare.TanStackStart("Dashboard", {
 			path: ".",
 			link: [database],
 			transform: {

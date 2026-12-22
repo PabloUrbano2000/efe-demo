@@ -6,14 +6,14 @@
 
 declare module "sst" {
   export interface Resource {
+    "Dashboard": {
+      "type": "sst.cloudflare.TanStackStart"
+      "url": string
+    }
     "Database": import("@cloudflare/workers-types").Hyperdrive
     "DatabaseUrl": {
       "type": "sst.sst.Secret"
       "value": string
-    }
-    "Ticketera": {
-      "type": "sst.cloudflare.TanStackStart"
-      "url": string
     }
   }
 }

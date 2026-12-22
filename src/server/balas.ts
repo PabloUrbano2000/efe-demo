@@ -6,7 +6,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { desc } from "drizzle-orm";
 import { z } from "zod";
 import { conDb, type Database } from "#/db";
-import { cargas, LISTAS, listas, registros, tareas } from "#/db/schema";
+import { cargas, registros, tareas } from "#/db/schema";
 import {
 	type Col,
 	type Colf,
@@ -535,108 +535,6 @@ export const obtenerTareas = createServerFn({ method: "GET" })
 					).length,
 				};
 			}),
-	);
-
-// --- Cargar Archivo --------------------------------------------------------------
-
-const txt = z.string().nullable();
-const fecha = z
-	.string()
-	.regex(/^\d{4}-\d{2}-\d{2}$/)
-	.nullable();
-const flag = z.boolean().nullable();
-
-const cargaSchema = z.object({
-	archivo: z.string().min(1).max(255),
-	registros: z
-		.array(
-			z.object({
-				idSolicitudEquipo: z.string().min(1),
-				solicitud: z.string().min(1),
-				fechaUltimoIngreso: fecha,
-				equipo: txt,
-				proyecto: txt,
-				nombreSolicitud: txt,
-				resumenSolicitud: txt,
-				area: txt,
-				negocio: txt,
-				usuario: txt,
-				estado: txt,
-				fechaTentativaProduccion: fecha,
-				fechaInicioDesarrollo: fecha,
-				fechaFinDesarrollo: fecha,
-				fechaFinQa: fecha,
-				fechaFinUat: fecha,
-				fechaProduccion: fecha,
-				flagRequiereComunicacion: flag,
-				responsableComunicacion: txt,
-				flagComite: flag,
-				comentario: txt,
-				flagEliminado: flag,
-			}),
-		)
-		.min(
-			1,
-			"La hoja Reqs_instalados_V1 no tiene filas con número de solicitud.",
-		),
-	tareas: z.array(
-		z.object({
-			idTarea: z.string().min(1),
-			tarea: txt,
-			idSolicitudEquipo: txt,
-			solicitud: txt,
-			nombreSolicitud: txt,
-			equipo: txt,
-			estadoTarea: txt,
-			fechaFinTarea: fecha,
-			responsable: txt,
-			comentarios: txt,
-			flagEliminado: flag,
-		}),
-	),
-	listas: z.array(
-		z.object({
-			lista: z.enum(LISTAS),
-			valor: z.string().min(1),
-			orden: z.number().int(),
-		}),
-	),
-});
-
-async function enLotes<T>(filas: T[], fn: (lote: T[]) => Promise<unknown>) {
-	for (let i = 0; i < filas.length; i += 500) await fn(filas.slice(i, i + 500));
-}
-
-// El Excel es la fuente: cargarlo reemplaza registros, tareas y listas por los
-// del archivo, igual que en la web original, donde cada carga reemplaza la anterior.
-export const cargarExcel = createServerFn({ method: "POST" })
-	.validator(cargaSchema)
-	.handler(
-		async ({ data }): Promise<Carga> =>
-			conDb((db) =>
-				db.transaction(async (tx) => {
-					await tx.delete(tareas);
-					await tx.delete(registros);
-					await tx.delete(listas);
-					await enLotes(data.listas, (l) => tx.insert(listas).values(l));
-					await enLotes(data.registros, (l) => tx.insert(registros).values(l));
-					await enLotes(data.tareas, (l) => tx.insert(tareas).values(l));
-					const [c] = await tx
-						.insert(cargas)
-						.values({
-							archivo: data.archivo,
-							registros: data.registros.length,
-							tareas: data.tareas.length,
-						})
-						.returning();
-					return {
-						archivo: c.archivo,
-						cargadoEn: c.cargadoEn.toISOString(),
-						registros: c.registros,
-						tareas: c.tareas,
-					};
-				}),
-			),
 	);
 
 export type { Colf };

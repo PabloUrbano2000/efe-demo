@@ -12,14 +12,16 @@ import {
 	tareasPorDefecto,
 } from "#/lib/balas";
 import type { FuenteLibro } from "#/lib/excel/descargar";
+import type { Carga, Marco as DatosMarco } from "#/server/balas";
 import {
-	type Carga,
+	type Aplicado,
 	cargarExcel,
-	type Marco as DatosMarco,
-} from "#/server/balas";
+	compararExcel,
+} from "#/server/sincronizar";
 import { porDefecto } from "./busqueda";
 import { FichaAbierta } from "./Ficha";
 import { PanelFiltros } from "./PanelFiltros";
+import { type Revision, Sincronizar } from "./Sincronizar";
 
 // Al cambiar de pestaña se conserva la URL (filtros, reporte, filtros de
 // tareas) sin los parámetros que tienen su valor por defecto.
@@ -76,68 +78,117 @@ const IcoSubir = () => (
 	</svg>
 );
 
-// Lee el Excel en el navegador y lo manda al servidor, que reemplaza los datos.
+// Lee el Excel en el navegador y pide al servidor la comparación con la base;
+// el modal Sincronizar muestra los cambios y los aplica si se confirma.
 function useCargarArchivo() {
 	const router = useRouter();
 	const [msg, setMsg] = useState<{ t: string; err?: boolean } | null>(null);
 	const [ocupado, setOcupado] = useState(false);
-	const cargar = useCallback(
-		async (file: File | undefined) => {
-			if (!file) return;
-			if (!/\.(xlsx|xlsm)$/i.test(file.name)) {
+	const [revision, setRevision] = useState<Revision | null>(null);
+	const cargar = useCallback(async (file: File | undefined) => {
+		if (!file) return;
+		if (!/\.(xlsx|xlsm)$/i.test(file.name)) {
+			setMsg({
+				t: `“${file.name}” no es un Excel .xlsx. Si es un .xls antiguo, ábrelo en Excel y guárdalo como .xlsx.`,
+				err: true,
+			});
+			return;
+		}
+		setMsg({ t: `Leyendo “${file.name}”…` });
+		setOcupado(true);
+		try {
+			const { abrirExcel, leerLibroBalas } = await import("#/lib/excel-balas");
+			let libro: ReturnType<typeof leerLibroBalas>;
+			try {
+				libro = leerLibroBalas(await abrirExcel(await file.arrayBuffer()));
+			} catch (e) {
+				const m = e instanceof Error ? e.message : "";
 				setMsg({
-					t: `“${file.name}” no es un Excel .xlsx. Si es un .xls antiguo, ábrelo en Excel y guárdalo como .xlsx.`,
+					t: m.startsWith("El archivo no tiene")
+						? m
+						: `“${file.name}” no se pudo abrir como Excel .xlsx. Ábrelo en Excel y guárdalo de nuevo como .xlsx.`,
 					err: true,
 				});
 				return;
 			}
-			setMsg({ t: `Leyendo “${file.name}”…` });
-			setOcupado(true);
-			try {
-				const { abrirExcel, leerLibroBalas } = await import(
-					"#/lib/excel-balas"
-				);
-				let libro: ReturnType<typeof leerLibroBalas>;
-				try {
-					libro = leerLibroBalas(await abrirExcel(await file.arrayBuffer()));
-				} catch (e) {
-					const m = e instanceof Error ? e.message : "";
-					setMsg({
-						t: m.startsWith("El archivo no tiene")
-							? m
-							: `“${file.name}” no se pudo abrir como Excel .xlsx. Ábrelo en Excel y guárdalo de nuevo como .xlsx.`,
-						err: true,
-					});
-					return;
-				}
-				const c = await cargarExcel({
-					data: {
-						archivo: file.name,
-						registros: libro.registros,
-						tareas: libro.tareas,
-						listas: libro.listas,
-					},
-				});
-				await router.invalidate();
-				setMsg({
-					t:
-						`Listo: ${fmt(c.registros)} registros y ${c.tareas} tareas de “${file.name}”.` +
-						(libro.conTareas ? "" : " Este archivo no tiene la hoja Tareas."),
-					err: !libro.conTareas,
-				});
-			} catch (e) {
-				console.error(e);
-				setMsg({
-					t: `No se pudo leer “${file.name}”. Revisa que sea el Excel de balas de plata y vuelve a intentarlo.`,
-					err: true,
-				});
-			} finally {
-				setOcupado(false);
-			}
-		},
-		[router],
+			const archivo = {
+				archivo: file.name,
+				registros: libro.registros,
+				tareas: libro.tareas,
+				listas: libro.listas,
+			};
+			setMsg({ t: `Comparando “${file.name}” con lo que ya está cargado…` });
+			const comparacion = await compararExcel({ data: archivo });
+			setMsg(null);
+			setRevision({
+				archivo,
+				comparacion,
+				observaciones: libro.observaciones,
+				conTareas: libro.conTareas,
+			});
+		} catch (e) {
+			console.error(e);
+			setMsg({
+				t: `No se pudo leer “${file.name}”. Revisa que sea el Excel de balas de plata y vuelve a intentarlo.`,
+				err: true,
+			});
+		} finally {
+			setOcupado(false);
+		}
+	}, []);
+	const aplicar = useCallback(async () => {
+		if (!revision) return;
+		const c = await cargarExcel({
+			data: {
+				...revision.archivo,
+				version: revision.comparacion.version,
+			},
+		});
+		await router.invalidate();
+		setRevision(null);
+		setMsg({
+			t: textoAplicado(c, revision.archivo.archivo, revision.conTareas),
+			err: !revision.conTareas,
+		});
+	}, [revision, router]);
+	const cancelar = useCallback(() => {
+		setRevision(null);
+		setMsg({ t: "Carga cancelada: no se cambió nada." });
+	}, []);
+	return { cargar, msg, ocupado, revision, aplicar, cancelar };
+}
+
+function textoAplicado(c: Aplicado, archivo: string, conTareas: boolean) {
+	const partes = [
+		c.nuevos &&
+			`${fmt(c.nuevos)} ${c.nuevos === 1 ? "registro nuevo" : "registros nuevos"}`,
+		c.actualizados &&
+			`${fmt(c.actualizados)} ${c.actualizados === 1 ? "actualizado" : "actualizados"}`,
+		c.eliminados &&
+			`${fmt(c.eliminados)} ${c.eliminados === 1 ? "pasa" : "pasan"} a eliminado`,
+		c.reactivados &&
+			`${fmt(c.reactivados)} ${c.reactivados === 1 ? "reactivado" : "reactivados"}`,
+		c.tareasNuevas +
+			c.tareasActualizadas +
+			c.tareasEliminadas +
+			c.tareasReactivadas &&
+			`tareas: ${[
+				c.tareasNuevas &&
+					`${c.tareasNuevas} ${c.tareasNuevas === 1 ? "nueva" : "nuevas"}`,
+				c.tareasActualizadas &&
+					`${c.tareasActualizadas} ${c.tareasActualizadas === 1 ? "actualizada" : "actualizadas"}`,
+				c.tareasEliminadas &&
+					`${c.tareasEliminadas} ${c.tareasEliminadas === 1 ? "pasa" : "pasan"} a eliminado`,
+				c.tareasReactivadas &&
+					`${c.tareasReactivadas} ${c.tareasReactivadas === 1 ? "reactivada" : "reactivadas"}`,
+			]
+				.filter(Boolean)
+				.join(", ")}`,
+	].filter(Boolean);
+	return (
+		`Listo: “${archivo}” cargado${partes.length ? ` (${partes.join("; ")})` : ", sin cambios"}.` +
+		(conTareas ? "" : " Este archivo no tiene la hoja Tareas.")
 	);
-	return { cargar, msg, ocupado };
 }
 
 // En celular el panel es una hoja que sube desde abajo y empieza cerrada; en
@@ -195,7 +246,8 @@ export function Marco({
 	fuenteExcel: () => Promise<FuenteLibro>;
 	children: React.ReactNode;
 }) {
-	const { cargar, msg, ocupado } = useCargarArchivo();
+	const { cargar, msg, ocupado, revision, aplicar, cancelar } =
+		useCargarArchivo();
 	const panel = usePanel();
 	const input = useRef<HTMLInputElement>(null);
 	const raiz = useRef<HTMLDivElement>(null);
@@ -472,6 +524,13 @@ export function Marco({
 				</main>
 			</div>
 			<FichaAbierta version={datos.carga?.cargadoEn ?? ""} />
+			{revision ? (
+				<Sincronizar
+					revision={revision}
+					onAplicar={aplicar}
+					onCancelar={cancelar}
+				/>
+			) : null}
 		</div>
 	);
 }
