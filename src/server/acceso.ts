@@ -14,7 +14,7 @@ import { and, eq, gt, sql } from "drizzle-orm";
 import { conDb, type Database } from "#/db";
 import { sesiones, usuarios } from "#/db/schema";
 import { hashToken } from "#/lib/contrasena";
-import { type Rol, SIN_PERMISO, type Usuario } from "#/lib/cuenta";
+import { esAdmin, type Rol, SIN_PERMISO, type Usuario } from "#/lib/cuenta";
 
 export const COOKIE = "bp_sesion";
 // Una sesión dura 12 horas; después hay que volver a entrar.
@@ -24,6 +24,7 @@ const columnasUsuario = {
 	id: usuarios.id,
 	nombre: usuarios.nombre,
 	apellido: usuarios.apellido,
+	usuario: usuarios.usuario,
 	email: usuarios.email,
 	rol: usuarios.rol,
 };
@@ -57,8 +58,7 @@ export function conSesion<T>(
 			deleteCookie(COOKIE, { path: "/" });
 			throw redirect({ to: "/login" });
 		}
-		if (rol === "admin" && usuario.rol !== "admin")
-			throw new Error(SIN_PERMISO);
+		if (rol === "admin" && !esAdmin(usuario.rol)) throw new Error(SIN_PERMISO);
 		return fn(db, usuario);
 	});
 }

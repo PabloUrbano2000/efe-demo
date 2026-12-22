@@ -2,12 +2,11 @@
 // ALSI, pero la guarda directo en la base en vez de mostrar el hash para
 // pegarlo). La pide dos veces sin mostrarla y cierra las sesiones abiertas de
 // ese usuario. Sin terminal interactiva, se toma de la variable CONTRASENA.
-// Uso: npm run db:contrasena -- <correo>
-//   (contra un stage: npm run db:stage -- production db:contrasena -- <correo>)
+// Uso: npm run db:contrasena -- <usuario o correo>
+//   (contra un stage: npm run db:stage -- production db:contrasena -- admin)
 
 import { config } from "dotenv";
 import { Client } from "pg";
-import { z } from "zod";
 import { hashContrasena } from "#/lib/contrasena";
 
 config({ path: [".env.local", ".env"], quiet: true });
@@ -16,17 +15,12 @@ if (!url) throw new Error("Falta DATABASE_URL en .env.local o .env.");
 
 const MINIMO = 8;
 
-const correo = z
-	.string()
-	.trim()
-	.toLowerCase()
-	.pipe(z.email())
-	.safeParse(process.argv[2]);
-if (!correo.success) {
-	console.error("Uso: npm run db:contrasena -- <correo>");
+// Usuario (nestor.castillo) o correo, como en el login.
+const quien = process.argv[2]?.trim().toLowerCase();
+if (!quien) {
+	console.error("Uso: npm run db:contrasena -- <usuario o correo>");
 	process.exit(1);
 }
-const email = correo.data;
 
 // Lee una línea sin mostrar lo que se escribe (Ctrl+C cancela).
 function leerOculto(etiqueta: string) {
@@ -86,13 +80,13 @@ const c = new Client({ connectionString: url });
 await c.connect();
 try {
 	const { rows } = await c.query<{ id: string; estado: string }>(
-		"select id, estado from usuarios where email = $1",
-		[email],
+		`select id, estado from usuarios where ${quien.includes("@") ? "email" : "usuario"} = $1`,
+		[quien],
 	);
 	const u = rows[0];
 	if (!u) {
 		console.error(
-			`No hay un usuario con el correo ${email}. Para crearlo: npm run db:usuario -- ${email} <Nombre> <Apellido> [admin|lector]`,
+			`No hay nadie con el ${quien.includes("@") ? "correo" : "usuario"} ${quien}. Para crearlo: npm run db:usuario -- <usuario> <Nombre> <Apellido> [admin|lector] [correo]`,
 		);
 		process.exitCode = 1;
 	} else {
@@ -117,7 +111,7 @@ try {
 		);
 		await c.query("commit");
 		console.log(
-			`Contraseña de ${email} cambiada. Se cerraron ${rowCount ?? 0} sesiones abiertas.${u.estado === "bloqueado" ? " Ojo: el usuario está bloqueado; actívalo en Usuarios para que pueda entrar." : ""}`,
+			`Contraseña de ${quien} cambiada. Se cerraron ${rowCount ?? 0} sesiones abiertas.${u.estado === "bloqueado" ? " Ojo: el usuario está bloqueado; actívalo en Usuarios para que pueda entrar." : ""}`,
 		);
 	}
 } finally {

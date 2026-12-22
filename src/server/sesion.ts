@@ -24,8 +24,8 @@ export const obtenerSesion = createServerFn({ method: "GET" }).handler(
 	async (): Promise<Usuario | null> => conDb(leerSesion),
 );
 
-const CREDENCIALES_MAL = "El correo o la contraseña no son correctos.";
-// Para que un correo que no existe tarde lo mismo que una contraseña errada.
+const CREDENCIALES_MAL = "El usuario o la contraseña no son correctos.";
+// Para que un usuario que no existe tarde lo mismo que una contraseña errada.
 const HASH_FALSO =
 	"pbkdf2-sha256$100000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
@@ -40,7 +40,12 @@ export const iniciarSesion = createServerFn({ method: "POST" })
 					estado: usuarios.estado,
 				})
 				.from(usuarios)
-				.where(eq(usuarios.email, data.email))
+				// Con "@" es un correo; si no, el nombre de usuario (nestor.castillo).
+				.where(
+					data.identificador.includes("@")
+						? eq(usuarios.email, data.identificador)
+						: eq(usuarios.usuario, data.identificador),
+				)
 				.limit(1);
 			const ok = await verificarContrasena(
 				data.contrasena,

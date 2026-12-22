@@ -1,5 +1,7 @@
+import { sql } from "drizzle-orm";
 import {
 	boolean,
+	check,
 	date,
 	index,
 	integer,
@@ -145,19 +147,36 @@ export const cargas = pgTable("cargas", {
 export const rolUsuario = pgEnum("rol_usuario", ROLES);
 export const estadoUsuario = pgEnum("estado_usuario", ESTADOS_USUARIO);
 
-export const usuarios = pgTable("usuarios", {
-	id: uuid("id").defaultRandom().primaryKey(),
-	nombre: text("nombre").notNull(),
-	apellido: text("apellido").notNull(),
-	// Siempre en minúsculas.
-	email: text("email").notNull().unique(),
-	// "pbkdf2-sha256$<iteraciones>$<sal>$<hash>" (ver src/lib/contrasena.ts).
-	contrasenaHash: text("contrasena_hash").notNull(),
-	rol: rolUsuario("rol").notNull().default("lector"),
-	estado: estadoUsuario("estado").notNull().default("activo"),
-	creadoEn: creadoEn(),
-	actualizadoEn: actualizadoEn(),
-});
+export const usuarios = pgTable(
+	"usuarios",
+	{
+		id: uuid("id").defaultRandom().primaryKey(),
+		nombre: text("nombre").notNull(),
+		apellido: text("apellido").notNull(),
+		// Nombre de usuario para entrar (nestor.castillo), en minúsculas. La web
+		// lo exige; puede faltar en usuarios creados antes, que entran con el correo.
+		usuario: text("usuario").unique(),
+		// Opcional, en minúsculas; también sirve para entrar.
+		email: text("email").unique(),
+		// "pbkdf2-sha256$<iteraciones>$<sal>$<hash>" (ver src/lib/contrasena.ts).
+		contrasenaHash: text("contrasena_hash").notNull(),
+		rol: rolUsuario("rol").notNull().default("lector"),
+		estado: estadoUsuario("estado").notNull().default("activo"),
+		creadoEn: creadoEn(),
+		actualizadoEn: actualizadoEn(),
+	},
+	// Una sola cuenta maestra (root): lo cuidan db:usuario y la pantalla Usuarios,
+	// que no deja asignar ese rol. En la base no se puede: un índice parcial
+	// sobre el enum no admite el cast a texto ni el valor recién agregado en la
+	// misma transacción de la migración.
+	(t) => [
+		// Todos tienen con qué entrar: usuario, correo o los dos.
+		check(
+			"usuarios_usuario_o_email",
+			sql`${t.usuario} is not null or ${t.email} is not null`,
+		),
+	],
+);
 
 // Una fila por sesión abierta. La cookie lleva un token aleatorio; aquí se
 // guarda solo su SHA-256, así que la base no sirve para entrar.

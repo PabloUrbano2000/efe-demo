@@ -6,7 +6,7 @@
 import { getRouteApi, Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useId, useRef } from "react";
-import { NOMBRE_ROL } from "#/lib/cuenta";
+import { esAdmin, NOMBRE_ROL } from "#/lib/cuenta";
 import { cerrarSesion } from "#/server/sesion";
 import { PESTANAS, sinDefectos } from "./Marco";
 
@@ -58,13 +58,13 @@ export function MenuUsuario() {
 					<b>
 						{u.nombre} {u.apellido}
 					</b>
-					<span className="cu-dato">{u.email}</span>
+					<span className="cu-dato">{u.usuario ?? u.email}</span>
 					<span className="cu-rol">{NOMBRE_ROL[u.rol]}</span>
 				</div>
 				<Link to="/perfil" className="cu-op" onClick={cerrar}>
 					Mi perfil y contraseña
 				</Link>
-				{u.rol === "admin" ? (
+				{esAdmin(u.rol) ? (
 					<Link to="/usuarios" className="cu-op" onClick={cerrar}>
 						Usuarios
 					</Link>

@@ -12,7 +12,7 @@ import {
 	nFiltros,
 	tareasPorDefecto,
 } from "#/lib/balas";
-import { SIN_PERMISO } from "#/lib/cuenta";
+import { esAdmin, SIN_PERMISO } from "#/lib/cuenta";
 import type { FuenteLibro } from "#/lib/excel/descargar";
 import type { Carga, Marco as DatosMarco } from "#/server/balas";
 import {
@@ -290,7 +290,7 @@ export function Marco({
 		useCargarArchivo();
 	// Solo un admin carga el Excel; el lector no ve el botón ni puede arrastrarlo.
 	const { usuario } = sesionApi.useLoaderData();
-	const admin = usuario.rol === "admin";
+	const admin = esAdmin(usuario.rol);
 	const panel = usePanel();
 	const input = useRef<HTMLInputElement>(null);
 	const raiz = useRef<HTMLDivElement>(null);

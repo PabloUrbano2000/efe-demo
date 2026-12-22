@@ -7,8 +7,14 @@ import {
 	MarcoCuenta,
 	mensajeError,
 } from "#/components/reporteria/Cuenta";
-import { cambioSchema, NOMBRE_ROL } from "#/lib/cuenta";
+import { cambioSchema, NOMBRE_ROL, type Rol } from "#/lib/cuenta";
 import { cambiarContrasena } from "#/server/sesion";
+
+const QUE_PUEDE: Record<Rol, string> = {
+	root: "puede todo y gestiona a todos los usuarios",
+	admin: "ve todo, carga el Excel y gestiona usuarios",
+	lector: "ve las pestañas, la ficha y descarga Excel",
+};
 
 export const Route = createFileRoute("/_sesion/perfil")({
 	head: () => ({
@@ -67,20 +73,22 @@ function Perfil() {
 						<dd>
 							{u.nombre} {u.apellido}
 						</dd>
+						<dt>Usuario</dt>
+						<dd>
+							{u.usuario ?? <span className="cu-ayuda">Sin usuario</span>}
+						</dd>
 						<dt>Correo</dt>
-						<dd>{u.email}</dd>
+						<dd>{u.email ?? <span className="cu-ayuda">Sin correo</span>}</dd>
 						<dt>Rol</dt>
 						<dd>
 							{NOMBRE_ROL[u.rol]}
-							<span className="cu-ayuda">
-								{u.rol === "admin"
-									? " · ve todo, carga el Excel y gestiona usuarios"
-									: " · ve las pestañas, la ficha y descarga Excel"}
-							</span>
+							<span className="cu-ayuda">{` · ${QUE_PUEDE[u.rol]}`}</span>
 						</dd>
 					</dl>
 					<p className="cu-ayuda">
-						Para cambiar tu nombre, correo o rol, habla con un administrador.
+						{u.rol === "root"
+							? "Tu nombre, usuario y correo los cambias en Usuarios."
+							: "Para cambiar tu nombre, usuario, correo o rol, habla con un administrador."}
 					</p>
 				</section>
 				<form

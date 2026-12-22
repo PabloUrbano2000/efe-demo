@@ -20,6 +20,7 @@
     "db:estado": "tsx src/db/estado.ts",
     "db:usuario": "tsx src/db/usuario.ts",
     "db:contrasena": "tsx src/db/contrasena.ts",
+    "db:root": "tsx src/db/root.ts",
     "db:stage": "tsx src/db/stage.ts"
   },
   "dependencies": {

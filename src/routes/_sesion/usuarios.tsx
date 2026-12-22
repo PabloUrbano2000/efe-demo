@@ -8,7 +8,13 @@ import {
 	mensajeError,
 } from "#/components/reporteria/Cuenta";
 import { isoDMY } from "#/lib/balas";
-import { NOMBRE_ROL, ROLES, SIN_PERMISO, usuarioSchema } from "#/lib/cuenta";
+import {
+	NOMBRE_ROL,
+	ROLES_ASIGNABLES,
+	SIN_PERMISO,
+	sugerirUsuario,
+	usuarioSchema,
+} from "#/lib/cuenta";
 import {
 	actualizarUsuario,
 	crearUsuario,
@@ -57,9 +63,11 @@ function Usuarios() {
 							Usuarios
 						</h2>
 						<p className="rp-sub">
-							Quién puede entrar al dashboard. <b>Administrador</b>: ve todo,
-							carga el Excel y gestiona usuarios. <b>Lector</b>: ve las
-							pestañas, la ficha y descarga Excel.
+							Quién puede entrar al dashboard, con su usuario o su correo.{" "}
+							<b>Administrador</b>: ve todo, carga el Excel y gestiona usuarios.{" "}
+							<b>Lector</b>: ve las pestañas, la ficha y descarga Excel. La{" "}
+							<b>cuenta maestra</b> (usuario admin) puede todo y solo se
+							modifica entrando con ella.
 						</p>
 					</div>
 					<button
@@ -78,6 +86,7 @@ function Usuarios() {
 						<thead>
 							<tr>
 								<th scope="col">Nombre</th>
+								<th scope="col">Usuario</th>
 								<th scope="col">Correo</th>
 								<th scope="col">Rol</th>
 								<th scope="col">Estado</th>
@@ -95,7 +104,10 @@ function Usuarios() {
 										{nombreDe(u)}
 										{u.id === yo ? <span className="cu-tu"> (tú)</span> : null}
 									</td>
-									<td>{u.email}</td>
+									<td>
+										{u.usuario ?? <span className="cu-tu">Sin usuario</span>}
+									</td>
+									<td>{u.email ?? <span className="cu-tu">—</span>}</td>
 									<td>{NOMBRE_ROL[u.rol]}</td>
 									<td>
 										<span className={`cu-estado ${u.estado}`}>
@@ -105,24 +117,27 @@ function Usuarios() {
 									<td>{u.sesiones}</td>
 									<td>{isoDMY(u.creadoEn.slice(0, 10))}</td>
 									<td className="cu-acc">
-										<span className="cu-acc-btns">
-											<button
-												type="button"
-												className="rp-link"
-												onClick={() => setAbierto({ tipo: "editar", u })}
-											>
-												Editar
-											</button>
-											{u.id !== yo ? (
+										{/* A la cuenta maestra solo la edita ella misma. */}
+										{u.rol === "root" && u.id !== yo ? null : (
+											<span className="cu-acc-btns">
 												<button
 													type="button"
 													className="rp-link"
-													onClick={() => setAbierto({ tipo: "resetear", u })}
+													onClick={() => setAbierto({ tipo: "editar", u })}
 												>
-													Resetear contraseña
+													Editar
 												</button>
-											) : null}
-										</span>
+												{u.id !== yo ? (
+													<button
+														type="button"
+														className="rp-link"
+														onClick={() => setAbierto({ tipo: "resetear", u })}
+													>
+														Resetear contraseña
+													</button>
+												) : null}
+											</span>
+										)}
 									</td>
 								</tr>
 							))}
@@ -208,6 +223,21 @@ function FormUsuario({
 	const [errores, setErrores] = useState<Record<string, string>>({});
 	const [general, setGeneral] = useState("");
 	const [ocupado, setOcupado] = useState(false);
+	const maestra = u?.rol === "root";
+	// Al crear, el usuario se sugiere con el nombre (Néstor Castillo →
+	// nestor.castillo) hasta que se escribe a mano.
+	const [usuario, setUsuario] = useState(u?.usuario ?? "");
+	const [aMano, setAMano] = useState(Boolean(u));
+	const sugerir = (e: React.FormEvent<HTMLFormElement>) => {
+		if (aMano) return;
+		const f = new FormData(e.currentTarget);
+		setUsuario(
+			sugerirUsuario(
+				String(f.get("nombre") ?? ""),
+				String(f.get("apellido") ?? ""),
+			),
+		);
+	};
 
 	const enviar = async (e: React.FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
@@ -215,8 +245,10 @@ function FormUsuario({
 		const r = usuarioSchema.safeParse({
 			nombre: f.get("nombre"),
 			apellido: f.get("apellido"),
+			usuario: f.get("usuario"),
 			email: f.get("email"),
-			rol: f.get("rol") ?? u?.rol,
+			// El rol de la cuenta maestra no se elige: el servidor lo conserva.
+			rol: maestra ? "admin" : (f.get("rol") ?? u?.rol),
 		});
 		setGeneral("");
 		if (!r.success) {
@@ -252,7 +284,7 @@ function FormUsuario({
 			titulo={u ? `Editar a ${nombreDe(u)}` : "Nuevo usuario"}
 			onCerrar={onCerrar}
 		>
-			<form className="cu-form" onSubmit={enviar} noValidate>
+			<form className="cu-form" onSubmit={enviar} onInput={sugerir} noValidate>
 				{general ? (
 					<p className="cu-aviso err" role="alert">
 						{general}
@@ -275,12 +307,27 @@ function FormUsuario({
 					/>
 				</div>
 				<Campo
-					etiqueta="Correo"
+					etiqueta="Usuario"
+					name="usuario"
+					value={usuario}
+					onChange={(e) => {
+						setAMano(true);
+						setUsuario(e.currentTarget.value);
+					}}
+					autoComplete="off"
+					autoCapitalize="none"
+					spellCheck={false}
+					error={errores.usuario}
+					ayuda="Con él entra; por ejemplo nestor.castillo."
+				/>
+				<Campo
+					etiqueta="Correo (opcional)"
 					name="email"
 					type="email"
-					defaultValue={u?.email}
+					defaultValue={u?.email ?? ""}
 					autoComplete="off"
 					error={errores.email}
+					ayuda="Si lo tiene, también puede entrar con él."
 				/>
 				<div className="cu-par">
 					<div className="cu-campo">
@@ -289,13 +336,17 @@ function FormUsuario({
 							id="u-rol"
 							name="rol"
 							defaultValue={u?.rol ?? "lector"}
-							disabled={esYo}
+							disabled={esYo || maestra}
 						>
-							{ROLES.map((r) => (
-								<option key={r} value={r}>
-									{NOMBRE_ROL[r]}
-								</option>
-							))}
+							{maestra ? (
+								<option value="root">{NOMBRE_ROL.root}</option>
+							) : (
+								ROLES_ASIGNABLES.map((r) => (
+									<option key={r} value={r}>
+										{NOMBRE_ROL[r]}
+									</option>
+								))
+							)}
 						</select>
 					</div>
 					{u ? (
@@ -313,7 +364,11 @@ function FormUsuario({
 						</div>
 					) : null}
 				</div>
-				{esYo ? (
+				{maestra ? (
+					<p className="cu-ayuda">
+						La cuenta maestra no cambia de rol ni se bloquea.
+					</p>
+				) : esYo ? (
 					<p className="cu-ayuda">
 						No puedes cambiar tu propio rol ni bloquearte.
 					</p>

@@ -7,7 +7,7 @@ import {
 	erroresPorCampo,
 	mensajeError,
 } from "#/components/reporteria/Cuenta";
-import { emailSchema } from "#/lib/cuenta";
+import { credencialesSchema } from "#/lib/cuenta";
 import { iniciarSesion, obtenerSesion } from "#/server/sesion";
 
 // Solo rutas de este sitio ("/…", no "//otro-sitio").
@@ -16,11 +16,6 @@ const volverSchema = z
 	.regex(/^\/(?!\/)/)
 	.optional()
 	.catch(undefined);
-
-const formSchema = z.object({
-	email: emailSchema,
-	contrasena: z.string().min(1, "Escribe tu contraseña."),
-});
 
 export const Route = createFileRoute("/login")({
 	validateSearch: z.object({ volver: volverSchema }),
@@ -47,8 +42,8 @@ function Login() {
 	const enviar = async (e: React.FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
 		const f = new FormData(e.currentTarget);
-		const r = formSchema.safeParse({
-			email: f.get("email"),
+		const r = credencialesSchema.safeParse({
+			identificador: f.get("identificador"),
 			contrasena: f.get("contrasena"),
 		});
 		setGeneral("");
@@ -110,12 +105,13 @@ function Login() {
 						</p>
 					) : null}
 					<Campo
-						etiqueta="Correo"
-						name="email"
-						type="email"
+						etiqueta="Usuario o correo"
+						name="identificador"
 						autoComplete="username"
+						autoCapitalize="none"
+						spellCheck={false}
 						autoFocus
-						error={errores.email}
+						error={errores.identificador}
 					/>
 					<div className="cu-campo">
 						<label htmlFor="l-clave">Contraseña</label>

@@ -3,12 +3,21 @@
 
 import { z } from "zod";
 
-export const ROLES = ["admin", "lector"] as const;
+// root: la cuenta maestra (usuario "admin"), una sola, creada por script.
+// Gestiona a todos y nadie más puede editarla. admin: ve todo, carga el Excel y
+// gestiona lectores y administradores. lector: solo lee.
+export const ROLES = ["root", "admin", "lector"] as const;
 export type Rol = (typeof ROLES)[number];
+// Los que se pueden asignar desde la pantalla Usuarios.
+export const ROLES_ASIGNABLES = ["admin", "lector"] as const;
+
+// root también puede todo lo de admin.
+export const esAdmin = (rol: Rol) => rol === "admin" || rol === "root";
 export const ESTADOS_USUARIO = ["activo", "bloqueado"] as const;
 export type EstadoUsuario = (typeof ESTADOS_USUARIO)[number];
 
 export const NOMBRE_ROL: Record<Rol, string> = {
+	root: "Cuenta maestra",
 	admin: "Administrador",
 	lector: "Lector",
 };
@@ -17,7 +26,8 @@ export type Usuario = {
 	id: string;
 	nombre: string;
 	apellido: string;
-	email: string;
+	usuario: string | null;
+	email: string | null;
 	rol: Rol;
 };
 
@@ -30,8 +40,40 @@ export const emailSchema = z
 	.toLowerCase()
 	.pipe(z.email("Escribe un correo válido."));
 
+// Nombre de usuario ("apodo"): con él se entra. Sin "@", así el login sabe si
+// le escribieron un usuario o un correo.
+export const usuarioNombreSchema = z
+	.string()
+	.trim()
+	.toLowerCase()
+	.min(3, "El usuario debe tener al menos 3 caracteres.")
+	.max(40, "El usuario es demasiado largo.")
+	.regex(
+		/^[a-z0-9][a-z0-9._-]*$/,
+		"Usa letras sin tilde, números, punto, guion o guion bajo; por ejemplo nestor.castillo.",
+	);
+
+// Sugerencia de usuario a partir del nombre: "Néstor Castillo" → nestor.castillo.
+export const sugerirUsuario = (nombre: string, apellido: string) =>
+	[nombre, apellido]
+		.map((t) =>
+			(t.trim().split(/\s+/)[0] ?? "")
+				.normalize("NFD")
+				.replace(/[\u0300-\u036f]/g, "")
+				.toLowerCase()
+				.replace(/[^a-z0-9]/g, ""),
+		)
+		.filter(Boolean)
+		.join(".");
+
+// Entrar con el usuario o con el correo.
 export const credencialesSchema = z.object({
-	email: emailSchema,
+	identificador: z
+		.string()
+		.trim()
+		.toLowerCase()
+		.min(1, "Escribe tu usuario o tu correo.")
+		.max(200),
 	contrasena: z.string().min(1, "Escribe tu contraseña.").max(200),
 });
 
@@ -63,6 +105,12 @@ const nombre = (que: string) =>
 export const usuarioSchema = z.object({
 	nombre: nombre("nombre"),
 	apellido: nombre("apellido"),
-	email: emailSchema,
-	rol: z.enum(ROLES),
+	usuario: usuarioNombreSchema,
+	// Opcional: si lo tiene, también puede entrar con él.
+	email: z
+		.string()
+		.nullable()
+		.transform((v) => v?.trim() || null)
+		.pipe(emailSchema.nullable()),
+	rol: z.enum(ROLES_ASIGNABLES),
 });

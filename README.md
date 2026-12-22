@@ -1,6 +1,6 @@
 # Solicitudes – Balas de plata
 
-Reportería para gerencia sobre el Excel "balas de plata" de Efectibank: Detalle de solicitudes, Resumen ejecutivo, Constructor de Reportes, Tareas y Glosario, con acceso por correo y contraseña. El Excel se carga desde el sitio con "Cargar Archivo" (solo administradores).
+Reportería para gerencia sobre el Excel "balas de plata" de Efectibank: Detalle de solicitudes, Resumen ejecutivo, Constructor de Reportes, Tareas y Glosario, con acceso por usuario (o correo) y contraseña. El Excel se carga desde el sitio con "Cargar Archivo" (solo administradores).
 
 TanStack Start sobre Cloudflare Workers (desplegado con SST) y Postgres en Neon con Drizzle. Las decisiones de diseño y el modelo de datos están en [CLAUDE.md](CLAUDE.md).
 
@@ -9,7 +9,7 @@ TanStack Start sobre Cloudflare Workers (desplegado con SST) y Postgres en Neon 
 1. `npm install`
 2. Copia `.env.example` a `.env.local` y completa `DATABASE_URL` con la conexión de Neon. Las credenciales de Cloudflare (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_DEFAULT_ACCOUNT_ID`) van en `.env`.
 3. `npm run db:migrate` para crear las tablas.
-4. Crea tu usuario: `npm run db:usuario -- tu@correo.com Nombre Apellido admin`. La contraseña se muestra una sola vez.
+4. Crea la cuenta maestra: `npm run db:root`. Su usuario es `admin` y la contraseña se genera y se muestra una sola vez: guárdala en un gestor de contraseñas.
 5. Levanta el sitio (ver abajo) y carga el Excel con "Cargar Archivo".
 
 No subas Excel reales al repositorio: tienen datos del banco.
@@ -48,28 +48,36 @@ Todos los de base de datos leen `DATABASE_URL` de `.env.local` (y si no está, d
 
 ### Usuarios
 
+Se entra con el **usuario** (por ejemplo `nestor.castillo`) o con el **correo**, si lo tiene, y la contraseña. Hay tres roles:
+
+- **Cuenta maestra** (`root`): el usuario `admin`. Hay una sola, puede todo y gestiona a todos. Nadie más la puede editar, bloquear ni resetear; su rol y estado no cambian.
+- **Administrador**: ve todo, carga el Excel y gestiona usuarios (menos la cuenta maestra).
+- **Lector**: ve las pestañas, la ficha y descarga Excel.
+
 | Script | Qué hace |
 |---|---|
-| `npm run db:usuario -- <correo> <Nombre> <Apellido> [admin\|lector]` | Crea un usuario (por defecto admin). Sirve para el primer administrador, cuando todavía nadie puede entrar a la pantalla Usuarios. Genera una contraseña y la muestra una sola vez. |
-| `npm run db:contrasena -- <correo>` | Asigna una contraseña a un usuario que ya existe. La pide dos veces sin mostrarla, la guarda y cierra las sesiones abiertas de ese usuario. Si estaba bloqueado, sigue bloqueado (se activa en Usuarios). |
+| `npm run db:root` | Crea la cuenta maestra (usuario `admin`, sin correo) con una contraseña generada al azar que se muestra una sola vez. Si ya existe, no hace nada. |
+| `npm run db:usuario -- <usuario> <Nombre> <Apellido> [admin\|lector] [correo]` | Crea un usuario (por defecto lector). El correo es opcional. Genera una contraseña y la muestra una sola vez. |
+| `npm run db:contrasena -- <usuario o correo>` | Asigna una contraseña a un usuario que ya existe, también a la cuenta maestra si se perdió la suya. La pide dos veces sin mostrarla, la guarda y cierra las sesiones abiertas de ese usuario. Si estaba bloqueado, sigue bloqueado (se activa en Usuarios). |
 
-Para usar una contraseña elegida en vez de una generada, o para correrlos sin una terminal interactiva, pásala en la variable `CONTRASENA` (mínimo 8 caracteres). No va como argumento, para que no quede en el historial ni en la lista de procesos, y el script no la muestra:
+Para usar una contraseña elegida en vez de una generada en `db:usuario`, o para correr `db:contrasena` sin una terminal interactiva, pásala en la variable `CONTRASENA` (mínimo 8 caracteres). No va como argumento, para que no quede en el historial ni en la lista de procesos, y el script no la muestra:
 
 ```sh
-CONTRASENA='…' npm run db:usuario -- ana@efectibank.com Ana Pérez lector
+CONTRASENA='…' npm run db:usuario -- ana.perez Ana Pérez lector ana@efectibank.com
 ```
 
-En el sitio, un administrador también crea usuarios, los bloquea y resetea contraseñas desde Usuarios. Cada uno cambia la suya en Mi perfil.
+En el sitio, la pantalla Usuarios crea usuarios (sugiere el usuario a partir del nombre), los edita, bloquea y resetea contraseñas. Cada uno cambia la suya en Mi perfil.
 
 ### Contra otro stage (producción)
 
-`npm run db:stage -- <stage> <script> [-- argumentos]` corre `db:estado`, `db:migrate`, `db:importar`, `db:usuario` o `db:contrasena` contra la base de ese stage de SST. La conexión sale del secreto `DatabaseUrl` del stage; no se escribe en ningún archivo ni se muestra.
+`npm run db:stage -- <stage> <script> [-- argumentos]` corre `db:estado`, `db:migrate`, `db:importar`, `db:root`, `db:usuario` o `db:contrasena` contra la base de ese stage de SST. La conexión sale del secreto `DatabaseUrl` del stage; no se escribe en ningún archivo ni se muestra.
 
 ```sh
 npm run db:stage -- production db:estado
 npm run db:stage -- production db:migrate
-npm run db:stage -- production db:usuario -- ana@efectibank.com Ana Pérez lector
-npm run db:stage -- production db:contrasena -- ana@efectibank.com
+npm run db:stage -- production db:root
+npm run db:stage -- production db:usuario -- ana.perez Ana Pérez lector
+npm run db:stage -- production db:contrasena -- admin
 ```
 
 Antes de migrar producción, mira el estado con `db:estado`.
